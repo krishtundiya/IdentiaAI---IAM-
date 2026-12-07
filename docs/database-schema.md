@@ -1,0 +1,61 @@
+# IDENTIA AI — Database Schema & Entity Relationships
+
+IDENTIA AI uses **SQLite** for local development via **SQLAlchemy ORM**, keeping models portable enough for PostgreSQL later. All data is **synthetic**.
+
+## 1. Entity Relationship Overview
+
+```mermaid
+erDiagram
+    app_users ||--o{ approvals : "decides"
+    app_users ||--o{ access_review_items : "reviews"
+    app_users ||--o{ workflows : "initiates"
+
+    departments ||--o{ employees : "contains"
+    employees ||--o{ employees : "manages (manager_id)"
+    employees ||--o{ employee_groups : "assigned"
+    employees ||--o{ access_requests : "subject of"
+    employees ||--o{ tickets : "subject of"
+    employees ||--o{ workflows : "target of"
+
+    applications ||--o{ access_groups : "owns"
+    access_groups ||--o{ employee_groups : "has members"
+    access_groups ||--o{ group_entitlements : "grants"
+    access_groups ||--o{ access_requests : "requested"
+
+    entitlements ||--o{ group_entitlements : "mapped to"
+    entitlements ||--o{ sod_rules : "conflicts (A or B)"
+
+    access_requests ||--o{ approvals : "requires"
+    tickets ||--o{ ticket_ai_results : "analyzed by"
+    workflows ||--o{ workflow_steps : "executes"
+
+    access_review_campaigns ||--o{ access_review_items : "contains"
+    employee_groups ||--o{ access_review_items : "reviewed in"
+```
+
+## 2. Core Tables
+
+| Table | Purpose | Key Columns |
+| :--- | :--- | :--- |
+| `app_users` | People who can log into IDENTIA AI | `id`, `email`, `password_hash`, `role`, `is_active` |
+| `departments` | Organisation departments | `id`, `name`, `description` |
+| `employees` | Simulated workforce identities | `id`, `employee_number`, `name`, `email`, `department_id`, `manager_id`, `employment_status` |
+| `applications` | Simulated target applications | `id`, `name`, `application_type`, `description`, `is_active` |
+| `access_groups` | Groups/roles within applications | `id`, `name`, `application_id`, `description`, `risk_level` |
+| `entitlements` | Fine-grained permissions | `id`, `name`, `description`, `risk_level` |
+| `employee_groups` | Employee-to-group assignments | `id`, `employee_id`, `group_id`, `assigned_at`, `status` |
+| `group_entitlements` | Group-to-entitlement mappings | `id`, `group_id`, `entitlement_id` |
+| `access_requests` | Requests for access | `id`, `employee_id`, `requested_by`, `group_id`, `justification`, `status` |
+| `approvals` | Approval decisions | `id`, `request_id`, `approver_user_id`, `decision`, `comments`, `decided_at` |
+| `tickets` | IAM service tickets | `id`, `ticket_number`, `employee_id`, `category`, `description`, `priority`, `status` |
+| `ticket_ai_results` | AI analysis for a ticket | `id`, `ticket_id`, `provider`, `classification`, `confidence`, `result_json` |
+| `workflows` | JML / provisioning workflows | `id`, `employee_id`, `workflow_type`, `status`, `initiated_by` |
+| `workflow_steps` | Ordered workflow actions | `id`, `workflow_id`, `step_name`, `step_order`, `status`, `result_json` |
+| `access_review_campaigns` | Certification campaigns | `id`, `name`, `status`, `start_date`, `due_date` |
+| `access_review_items` | Individual certification decisions | `id`, `campaign_id`, `employee_group_id`, `reviewer_user_id`, `decision` |
+| `sod_rules` | Conflicting entitlement combinations | `id`, `name`, `entitlement_a_id`, `entitlement_b_id`, `severity` |
+| `audit_logs` | Immutable trail of sensitive actions | `id`, `actor_user_id`, `action`, `target_type`, `target_id`, `details_json`, `created_at` |
+
+## 3. Key Design Notes
+- **`app_users` vs `employees`:** `app_users` are the accounts that log into the IDENTIA AI platform (with roles like `IAM Analyst` or `Manager`). `employees` are the simulated workforce identities managed *by* the platform. Separating them mirrors real-world IAM tools (e.g., SailPoint/ServiceNow operators vs. HR workforce records).
+- **Single Source of Truth:** Modules share `employees`, `applications`, `access_groups`, `access_requests`, and `audit_logs` rather than duplicating data.

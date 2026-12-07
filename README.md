@@ -1,1 +1,61 @@
-# IdentiaAI
+# IDENTIA AI — Intelligent Identity & Access Management Platform
+
+**IDENTIA AI** is a portfolio-grade, AI-assisted enterprise Identity & Access Management (IAM) simulation. It models core IAM operations—identity lifecycle, Joiner-Mover-Leaver (JML) workflows, simulated Active Directory administration, access requests & approvals, Access Governance (certification & SoD), AI ticket intelligence, and audit reporting—using **synthetic data only**.
+
+> **Disclaimer:** This is an educational and portfolio simulation. It is **not** a production identity provider, a real Active Directory integration, or a certified security product.
+
+## Tech Stack
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS, Lucide Icons
+- **Backend:** Python, FastAPI, Pydantic, SQLAlchemy, Alembic
+- **Database:** SQLite (local development, portable to PostgreSQL)
+- **AI:** Provider abstraction (`mock` deterministic local fallback + optional external `llm` provider)
+
+## Local Development Setup
+
+### 1. Environment Variables
+Copy `.env.example` to `.env` at the repository root (or in `backend/`):
+```powershell
+Copy-Item .env.example .env
+```
+
+### 2. Backend (FastAPI)
+```powershell
+# Create and activate virtual environment
+python -m venv backend\.venv
+.\backend\.venv\Scripts\Activate.ps1
+
+# Install dependencies
+pip install -r backend\requirements.txt
+
+# Run development server (http://127.0.0.1:8000)
+uvicorn app.main:app --reload --app-dir backend
+```
+- API Docs (Swagger UI): `http://127.0.0.1:8000/docs`
+- Health Check: `http://127.0.0.1:8000/api/v1/health`
+
+### 3. Frontend (React + Vite)
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+- Frontend URL: `http://localhost:5173`
+
+### 4. Quality & Tests
+```powershell
+# Backend tests & linting
+pytest backend\tests
+ruff check backend
+
+# Frontend type-check & build
+cd frontend
+npx tsc --noEmit
+npm run build
+```
+
+## Documentation
+- [AGENTS.md](AGENTS.md) — Project rules and AI/security guidelines
+- [docs/architecture.md](docs/architecture.md) — System architecture, folder structure, boundaries, and dependencies
+- [docs/database-schema.md](docs/database-schema.md) — Entity relationships and core tables
+- [docs/decisions.md](docs/decisions.md) — Architectural Decision Records (ADRs)
+- [docs/development-progress.md](docs/development-progress.md) — Phase-by-phase progress and milestone checklist
