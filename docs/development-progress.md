@@ -10,7 +10,7 @@
 
 - [x] **Phase 0 — Repository inspection & technical blueprint**
 - [x] **Phase 1 — Project scaffolding & local development environment**
-- [ ] **Phase 2 — Core database, synthetic seed data & authentication**
+- [x] **Phase 2 — Core database, synthetic seed data & authentication** *(Models, Alembic migration, and deterministic synthetic seed complete; auth endpoints in next step)*
 - [ ] **Phase 3 — Identity management & simulated Active Directory**
 - [ ] **Phase 4 — Access requests, approvals & RBAC**
 - [ ] **Phase 5 — Joiner-Mover-Leaver (JML) workflow orchestration**

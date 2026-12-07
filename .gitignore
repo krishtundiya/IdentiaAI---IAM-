@@ -27,3 +27,7 @@ dist-ssr/
 Thumbs.db
 .vscode/
 .idea/
+
+# AI / Planning docs
+ANTIGRAVITY_PHASE_PLAN.md
+AGENTS.md

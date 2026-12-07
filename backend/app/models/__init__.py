@@ -1,0 +1,55 @@
+"""SQLAlchemy ORM models for IDENTIA AI."""
+
+from app.models.access import (
+    AccessGroup,
+    Application,
+    EmployeeGroup,
+    Entitlement,
+    GroupEntitlement,
+)
+from app.models.governance import (
+    AccessReviewCampaign,
+    AccessReviewItem,
+    AuditLog,
+    SodRule,
+)
+from app.models.identity import AppUser, Department, Employee
+from app.models.knowledge_security import (
+    KnowledgeChunk,
+    KnowledgeDocument,
+    RiskEvent,
+    SignInEvent,
+)
+from app.models.workflow import (
+    AccessRequest,
+    Approval,
+    Ticket,
+    TicketAIResult,
+    Workflow,
+    WorkflowStep,
+)
+
+__all__ = [
+    "AccessGroup",
+    "AccessRequest",
+    "AccessReviewCampaign",
+    "AccessReviewItem",
+    "AppUser",
+    "Application",
+    "Approval",
+    "AuditLog",
+    "Department",
+    "Employee",
+    "EmployeeGroup",
+    "Entitlement",
+    "GroupEntitlement",
+    "KnowledgeChunk",
+    "KnowledgeDocument",
+    "RiskEvent",
+    "SignInEvent",
+    "SodRule",
+    "Ticket",
+    "TicketAIResult",
+    "Workflow",
+    "WorkflowStep",
+]

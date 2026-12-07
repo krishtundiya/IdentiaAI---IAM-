@@ -55,6 +55,10 @@ erDiagram
 | `access_review_items` | Individual certification decisions | `id`, `campaign_id`, `employee_group_id`, `reviewer_user_id`, `decision` |
 | `sod_rules` | Conflicting entitlement combinations | `id`, `name`, `entitlement_a_id`, `entitlement_b_id`, `severity` |
 | `audit_logs` | Immutable trail of sensitive actions | `id`, `actor_user_id`, `action`, `target_type`, `target_id`, `details_json`, `created_at` |
+| `knowledge_documents` | Synthetic IAM SOP documents | `id`, `title`, `category`, `source_type`, `created_at` |
+| `knowledge_chunks` | Chunked SOP text for retrieval | `id`, `document_id`, `chunk_index`, `content` |
+| `risk_events` | Synthetic identity risk signals | `id`, `employee_id`, `event_type`, `severity`, `description`, `is_synthetic`, `created_at` |
+| `sign_in_events` | Synthetic authentication telemetry | `id`, `employee_id`, `source_ip`, `location`, `outcome`, `is_synthetic`, `occurred_at` |
 
 ## 3. Key Design Notes
 - **`app_users` vs `employees`:** `app_users` are the accounts that log into the IDENTIA AI platform (with roles like `IAM Analyst` or `Manager`). `employees` are the simulated workforce identities managed *by* the platform. Separating them mirrors real-world IAM tools (e.g., SailPoint/ServiceNow operators vs. HR workforce records).
