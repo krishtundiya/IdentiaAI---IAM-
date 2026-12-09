@@ -10,6 +10,19 @@
 - **Database:** SQLite (local development, portable to PostgreSQL)
 - **AI:** Provider abstraction (`mock` deterministic local fallback + optional external `llm` provider)
 
+## Current Status
+- **Phases 0–2:** blueprint, scaffolding, database models/migrations/seed — complete.
+- **Phase 3 (authentication & backend RBAC):** implemented, awaiting verification. See [docs/security.md](docs/security.md) and [docs/api-documentation.md](docs/api-documentation.md).
+
+### Database, demo accounts and dev admin (synthetic, development only)
+```powershell
+cd backend
+python -m alembic upgrade head
+python -m app.seed.seed_data            # add --reset --yes to wipe and reseed local data
+python -m app.seed.create_dev_admin --email you@identia.local   # optional extra admin
+```
+Seeded demo credentials are listed in [docs/security.md](docs/security.md).
+
 ## Local Development Setup
 
 ### 1. Environment Variables
