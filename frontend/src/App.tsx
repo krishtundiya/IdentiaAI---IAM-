@@ -1,57 +1,117 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { ReactNode } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { AuthProvider, useAuth } from "./auth/AuthContext";
+import type { Permission } from "./auth/permissions";
 import { Layout } from "./components/Layout";
+import { Loading } from "./components/ui";
 import { DashboardPage } from "./pages/DashboardPage";
+import { IdentityDetailPage } from "./pages/identities/IdentityDetailPage";
+import { IdentityFormPage } from "./pages/identities/IdentityFormPage";
+import { IdentityListPage } from "./pages/identities/IdentityListPage";
+import { LoginPage } from "./pages/LoginPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
+
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { user, ready } = useAuth();
+  const location = useLocation();
+  if (!ready) return <Loading label="Checking session..." />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  return <Layout>{children}</Layout>;
+}
+
+/** Hides pages the role cannot use. The API still enforces permissions itself. */
+function RequirePermission({ permission, children }: { permission: Permission; children: ReactNode }) {
+  const { can } = useAuth();
+  if (!can(permission)) {
+    return (
+      <div role="alert" className="rounded-md bg-amber-50 p-4 text-sm text-amber-800">
+        You do not have permission to view this page.
+      </div>
+    );
+  }
+  return <>{children}</>;
+}
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route
+        path="*"
+        element={
+          <RequireAuth>
+            <Routes>
+              <Route path="/" element={<DashboardPage />} />
+              <Route path="/identities" element={<IdentityListPage />} />
+              <Route
+                path="/identities/new"
+                element={
+                  <RequirePermission permission="employee:write">
+                    <IdentityFormPage />
+                  </RequirePermission>
+                }
+              />
+              <Route path="/identities/:id" element={<IdentityDetailPage />} />
+              <Route
+                path="/identities/:id/edit"
+                element={
+                  <RequirePermission permission="employee:write">
+                    <IdentityFormPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/tickets"
+                element={<PlaceholderPage title="IAM Ticket Intelligence" phase="Phase 6" />}
+              />
+              <Route
+                path="/workflows"
+                element={<PlaceholderPage title="JML Workflows" phase="Phase 8" />}
+              />
+              <Route
+                path="/directory"
+                element={<PlaceholderPage title="Directory Management" phase="Phase 5" />}
+              />
+              <Route
+                path="/requests"
+                element={<PlaceholderPage title="Access Requests" phase="Phase 9" />}
+              />
+              <Route
+                path="/governance"
+                element={<PlaceholderPage title="Access Governance" phase="Phase 10" />}
+              />
+              <Route
+                path="/knowledge"
+                element={<PlaceholderPage title="Knowledge Assistant" phase="Phase 7" />}
+              />
+              <Route
+                path="/analytics"
+                element={<PlaceholderPage title="Security Analytics" phase="Phase 11" />}
+              />
+              <Route
+                path="/audit"
+                element={<PlaceholderPage title="Audit & Reports" phase="Phase 12" />}
+              />
+              <Route
+                path="/admin"
+                element={<PlaceholderPage title="Administration" phase="a later phase" />}
+              />
+              <Route path="*" element={<PlaceholderPage title="Page not found" phase="—" />} />
+            </Routes>
+          </RequireAuth>
+        }
+      />
+    </Routes>
+  );
+}
 
 export function App() {
   return (
-    <BrowserRouter>
-      <Layout>
-        <Routes>
-          <Route path="/" element={<DashboardPage />} />
-          <Route
-            path="/identities"
-            element={<PlaceholderPage title="Identity Management" phase="Phase 3" />}
-          />
-          <Route
-            path="/tickets"
-            element={<PlaceholderPage title="IAM Ticket Intelligence" phase="Phase 6" />}
-          />
-          <Route
-            path="/workflows"
-            element={<PlaceholderPage title="JML Workflows" phase="Phase 5" />}
-          />
-          <Route
-            path="/directory"
-            element={<PlaceholderPage title="Directory Management" phase="Phase 3" />}
-          />
-          <Route
-            path="/requests"
-            element={<PlaceholderPage title="Access Requests" phase="Phase 4" />}
-          />
-          <Route
-            path="/governance"
-            element={<PlaceholderPage title="Access Governance" phase="Phase 7" />}
-          />
-          <Route
-            path="/knowledge"
-            element={<PlaceholderPage title="Knowledge Assistant" phase="Phase 8" />}
-          />
-          <Route
-            path="/analytics"
-            element={<PlaceholderPage title="Security Analytics" phase="Phase 9" />}
-          />
-          <Route
-            path="/audit"
-            element={<PlaceholderPage title="Audit & Reports" phase="Phase 9" />}
-          />
-          <Route
-            path="/admin"
-            element={<PlaceholderPage title="Administration" phase="Phase 2 / Phase 4" />}
-          />
-        </Routes>
-      </Layout>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

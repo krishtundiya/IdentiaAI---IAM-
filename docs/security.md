@@ -1,4 +1,4 @@
-# IDENTIA AI — Security Design (as implemented through Phase 3)
+# IDENTIA AI — Security Design (as implemented through Phase 4)
 
 > Local learning project with synthetic data. Not a certified security product. Do not expose it publicly with real credentials or data.
 
@@ -26,6 +26,9 @@ Policy lives in `backend/app/core/permissions.py`.
 | Manage policies (defined; endpoints later) | | | | ✅ |
 | View audit logs | | | | ✅ |
 | List application users | | | | ✅ |
+| Organisation dashboard | | | ✅ | ✅ |
+| Identity audit history | | | ✅ | ✅ |
+| Activate / deactivate identities | | | ✅ | ✅ |
 
 - Unknown role strings have no permissions (fail closed).
 - Out-of-scope employee IDs return `404`.
@@ -50,5 +53,6 @@ Refuses to run outside `ENVIRONMENT=development`.
 ## Known limitations
 - Login throttle is in-process memory (resets on restart; not shared across workers).
 - No refresh tokens, MFA, or password-change endpoint yet.
-- Tokens are expected to be kept in memory by the frontend (login UI arrives with the Phase 4 shell).
+- The frontend keeps the token in `sessionStorage` (per tab; cleared when the tab closes) so refresh doesn't log out. Any XSS could read it; React escaping and no `dangerouslySetInnerHTML` keep that surface small. A 401 from the API clears the session.
+- The frontend hides controls by role using a mirror of the permission table (`frontend/src/auth/permissions.ts`). This is a convenience only; the backend enforces everything.
 - Audit entries are append-only by convention (no update/delete endpoints); DB-level enforcement is Phase 12.

@@ -1,25 +1,42 @@
-"""Employee access with server-side scoping by role."""
+"""Employee (identity) management with server-side scoping by role."""
+
+import json
 
 from fastapi import HTTPException, status
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.permissions import Permission, role_has_permission
-from app.models import AppUser, Department, Employee
-from app.schemas.employee import EmployeeCreate, EmployeeUpdate
+from app.models import (
+    AccessGroup,
+    AccessRequest,
+    Application,
+    AppUser,
+    AuditLog,
+    Department,
+    Employee,
+    EmployeeGroup,
+    Ticket,
+)
+from app.schemas.employee import EMPLOYMENT_STATUSES, EmployeeCreate, EmployeeUpdate
 from app.services.audit_service import record_audit
+
+SORTABLE = {
+    "name": Employee.name,
+    "employee_number": Employee.employee_number,
+    "created_at": Employee.created_at,
+}
 
 
 def _scope_filter(user: AppUser, stmt: Select) -> Select:
     """Restrict an Employee query to what the user's role is allowed to see."""
     if role_has_permission(user.role, Permission.EMPLOYEE_READ_ALL):
         return stmt
-    visible_ids: list[int] = []
+    clauses = []
     if user.employee_id is not None and role_has_permission(
         user.role, Permission.EMPLOYEE_READ_SELF
     ):
-        visible_ids.append(user.employee_id)
-    clauses = [Employee.id.in_(visible_ids)] if visible_ids else []
+        clauses.append(Employee.id == user.employee_id)
     if user.employee_id is not None and role_has_permission(
         user.role, Permission.EMPLOYEE_READ_REPORTS
     ):
@@ -30,14 +47,37 @@ def _scope_filter(user: AppUser, stmt: Select) -> Select:
 
 
 def list_employees(
-    db: Session, user: AppUser, *, limit: int, offset: int, search: str | None
+    db: Session,
+    user: AppUser,
+    *,
+    limit: int,
+    offset: int,
+    search: str | None = None,
+    department_id: int | None = None,
+    employment_status: str | None = None,
+    manager_id: int | None = None,
+    sort: str = "name",
+    descending: bool = False,
 ) -> tuple[list[Employee], int]:
     stmt = _scope_filter(user, select(Employee))
-    if search:
+    if search and search.strip():
         like = f"%{search.strip()}%"
-        stmt = stmt.where(Employee.name.ilike(like) | Employee.email.ilike(like))
+        stmt = stmt.where(
+            Employee.name.ilike(like)
+            | Employee.email.ilike(like)
+            | Employee.employee_number.ilike(like)
+            | Employee.ad_username.ilike(like)
+        )
+    if department_id is not None:
+        stmt = stmt.where(Employee.department_id == department_id)
+    if employment_status is not None:
+        stmt = stmt.where(Employee.employment_status == employment_status)
+    if manager_id is not None:
+        stmt = stmt.where(Employee.manager_id == manager_id)
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
-    rows = db.scalars(stmt.order_by(Employee.id).limit(limit).offset(offset)).all()
+    column = SORTABLE.get(sort, Employee.name)
+    order = column.desc() if descending else column.asc()
+    rows = db.scalars(stmt.order_by(order, Employee.id).limit(limit).offset(offset)).all()
     return list(rows), total
 
 
@@ -49,11 +89,79 @@ def get_employee_in_scope(db: Session, user: AppUser, employee_id: int) -> Emplo
     return emp
 
 
+def employee_detail(db: Session, emp: Employee) -> dict:
+    manager = db.get(Employee, emp.manager_id) if emp.manager_id else None
+    reports = db.scalar(select(func.count(Employee.id)).where(Employee.manager_id == emp.id))
+    data = {c.name: getattr(emp, c.name) for c in Employee.__table__.columns}
+    data.update(
+        department_name=db.get(Department, emp.department_id).name,
+        manager_name=manager.name if manager else None,
+        direct_report_count=reports or 0,
+    )
+    return data
+
+
+def group_memberships(db: Session, emp: Employee) -> list[dict]:
+    rows = db.execute(
+        select(EmployeeGroup, AccessGroup, Application)
+        .join(AccessGroup, AccessGroup.id == EmployeeGroup.group_id)
+        .join(Application, Application.id == AccessGroup.application_id)
+        .where(EmployeeGroup.employee_id == emp.id)
+        .order_by(Application.name, AccessGroup.name)
+    ).all()
+    return [
+        {
+            "membership_id": m.id, "group_id": g.id, "group_name": g.name,
+            "application_id": a.id, "application_name": a.name, "risk_level": g.risk_level,
+            "status": m.status, "assigned_at": m.assigned_at,
+        }
+        for m, g, a in rows
+    ]
+
+
+def related_requests(db: Session, emp: Employee) -> list[AccessRequest]:
+    return list(db.scalars(
+        select(AccessRequest).where(AccessRequest.employee_id == emp.id)
+        .order_by(AccessRequest.id.desc())
+    ).all())
+
+
+def related_tickets(db: Session, emp: Employee) -> list[Ticket]:
+    return list(db.scalars(
+        select(Ticket).where(Ticket.employee_id == emp.id).order_by(Ticket.id.desc())
+    ).all())
+
+
+def identity_history(db: Session, emp: Employee) -> list[dict]:
+    rows = db.scalars(
+        select(AuditLog)
+        .where(AuditLog.target_type == "employee", AuditLog.target_id == str(emp.id))
+        .order_by(AuditLog.id.desc())
+    ).all()
+    return [
+        {"id": r.id, "action": r.action, "actor_user_id": r.actor_user_id,
+         "created_at": r.created_at, "details": json.loads(r.details_json or "{}")}
+        for r in rows
+    ]
+
+
 def _validate_refs(db: Session, department_id: int | None, manager_id: int | None) -> None:
     if department_id is not None and db.get(Department, department_id) is None:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown department.")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown department.")
     if manager_id is not None and db.get(Employee, manager_id) is None:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown manager.")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown manager.")
+
+
+def _creates_cycle(db: Session, emp_id: int, new_manager_id: int) -> bool:
+    """True if `new_manager_id` is `emp_id` or reports (transitively) to it."""
+    seen: set[int] = set()
+    current: int | None = new_manager_id
+    while current is not None and current not in seen:
+        if current == emp_id:
+            return True
+        seen.add(current)
+        current = db.scalar(select(Employee.manager_id).where(Employee.id == current))
+    return False
 
 
 def create_employee(db: Session, actor: AppUser, data: EmployeeCreate) -> Employee:
@@ -86,10 +194,18 @@ def update_employee(
     emp = db.get(Employee, employee_id)
     if emp is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Employee not found.")
-    changes = data.model_dump(exclude_unset=True)
+    changes = {k: v for k, v in data.model_dump(exclude_unset=True).items()
+               if getattr(emp, k) != v}
+    if "department_id" in changes and changes["department_id"] is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Department is required.")
     _validate_refs(db, changes.get("department_id"), changes.get("manager_id"))
-    if changes.get("manager_id") == emp.id:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Employee cannot manage self.")
+    if changes.get("manager_id") is not None and _creates_cycle(db, emp.id, changes["manager_id"]):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "Manager change would create a reporting loop.",
+        )
+    if not changes:
+        return emp
     before = {k: getattr(emp, k) for k in changes}
     for key, value in changes.items():
         setattr(emp, key, value)
@@ -99,3 +215,30 @@ def update_employee(
     )
     db.commit()
     return emp
+
+
+def set_employment_status(
+    db: Session, actor: AppUser, employee_id: int, new_status: str, reason: str
+) -> Employee:
+    """Activate/deactivate an identity. Never deletes the record or its history."""
+    if new_status not in EMPLOYMENT_STATUSES:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown status.")
+    emp = db.get(Employee, employee_id)
+    if emp is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Employee not found.")
+    if emp.employment_status == new_status:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Identity is already {new_status}.")
+    before = emp.employment_status
+    emp.employment_status = new_status
+    record_audit(
+        db, actor_user_id=actor.id,
+        action="employee_activated" if new_status == "active" else "employee_deactivated",
+        target_type="employee", target_id=emp.id,
+        details={"before": before, "after": new_status, "reason": reason},
+    )
+    db.commit()
+    return emp
+
+
+def list_departments(db: Session) -> list[Department]:
+    return list(db.scalars(select(Department).order_by(Department.name)).all())

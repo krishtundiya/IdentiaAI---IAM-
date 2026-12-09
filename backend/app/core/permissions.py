@@ -23,6 +23,7 @@ class Permission(StrEnum):
     POLICY_MANAGE = "policy:manage"
     AUDIT_VIEW = "audit:view"
     USER_ADMIN = "user:admin"
+    DASHBOARD_VIEW = "dashboard:view"
 
 
 _EMPLOYEE = {
@@ -40,6 +41,7 @@ _ANALYST = _EMPLOYEE | {
     Permission.TICKET_PROCESS,
     Permission.REQUEST_APPROVE_STANDARD,
     Permission.REQUEST_APPROVE_PRIVILEGED,
+    Permission.DASHBOARD_VIEW,
 }
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {

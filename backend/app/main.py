@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import access_requests, admin, auth, employees
+from app.api import access_requests, admin, auth, dashboard, employees
 from app.api.health import router as health_router
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
@@ -26,5 +26,7 @@ app.add_middleware(
 
 register_exception_handlers(app)
 app.include_router(health_router, prefix=settings.api_v1_prefix)
-for _router in (auth.router, employees.router, access_requests.router, admin.router):
+for _router in (
+    auth.router, employees.router, access_requests.router, admin.router, dashboard.router
+):
     app.include_router(_router, prefix=settings.api_v1_prefix)

@@ -311,6 +311,55 @@ def seed_database(db: Session) -> dict[str, int]:
         ]
     )
 
+    # 10b. Additional synthetic tickets, workflows and risk events so dashboards have
+    # a realistic spread of categories and statuses (deterministic via rng).
+    ticket_categories = [
+        "Account Creation", "Password Reset", "Account Unlock", "Group Modification",
+        "Access Removal", "Application Access", "Provisioning Failure", "Access Modification",
+    ]
+    ticket_statuses = ["open", "in_progress", "resolved", "closed", "open", "escalated"]
+    for n in range(18):
+        db.add(
+            Ticket(
+                ticket_number=f"INC-SYN-{1100 + n}",
+                employee_id=employees[20 + n].id,
+                category=ticket_categories[n % len(ticket_categories)],
+                description=f"Synthetic {ticket_categories[n % len(ticket_categories)].lower()} ticket.",
+                priority=rng.choice(["low", "medium", "high"]),
+                status=ticket_statuses[n % len(ticket_statuses)],
+            )
+        )
+    wf_specs = [
+        ("joiner", "completed"), ("joiner", "failed"), ("mover", "completed"),
+        ("mover", "in_progress"), ("leaver", "completed"), ("leaver", "failed"),
+        ("joiner", "pending"),
+    ]
+    for n, (wf_type, wf_status) in enumerate(wf_specs):
+        db.add(
+            Workflow(
+                employee_id=employees[40 + n].id,
+                workflow_type=wf_type,
+                status=wf_status,
+                initiated_by=users[1].id,
+            )
+        )
+    risk_specs = [
+        ("repeated_failed_logins_sim", "high"), ("privileged_group_member_sim", "high"),
+        ("dormant_account_sim", "low"), ("unusual_location_sim", "medium"),
+        ("orphaned_account_sim", "critical"), ("dormant_account_sim", "low"),
+        ("excessive_access_sim", "medium"),
+    ]
+    for n, (event_type, severity) in enumerate(risk_specs):
+        db.add(
+            RiskEvent(
+                employee_id=employees[50 + n * 3].id,
+                event_type=event_type,
+                severity=severity,
+                description=f"Synthetic {event_type} event for analytics demonstration.",
+                is_synthetic=True,
+            )
+        )
+
     # 11. Access Review Campaign & Items
     campaign = AccessReviewCampaign(
         name="Q4 Synthetic Privileged Access Review",

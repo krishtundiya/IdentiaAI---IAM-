@@ -1,7 +1,9 @@
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 _EMAIL_PATTERN = r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$"
-_STATUSES = {"active", "on_leave", "terminated", "inactive", "disabled"}
+EMPLOYMENT_STATUSES = ("active", "on_leave", "inactive", "terminated")
 
 
 class EmployeeOut(BaseModel):
@@ -43,17 +45,84 @@ class EmployeeCreate(BaseModel):
 
 
 class EmployeeUpdate(BaseModel):
-    """Partial update. Account state and identifiers are intentionally not editable here."""
+    """Partial update of profile attributes.
+
+    Identifiers and lifecycle state are intentionally not editable here: status changes
+    go through the explicit, audited activate/deactivate actions.
+    """
+
+    model_config = ConfigDict(extra="forbid")
 
     name: str | None = Field(default=None, min_length=1, max_length=255)
     job_title: str | None = Field(default=None, min_length=1, max_length=150)
     department_id: int | None = None
     manager_id: int | None = None
-    employment_status: str | None = None
 
-    @field_validator("employment_status")
+    @field_validator("name", "job_title")
     @classmethod
-    def _status(cls, v: str | None) -> str | None:
-        if v is not None and v not in _STATUSES:
-            raise ValueError(f"must be one of {sorted(_STATUSES)}")
+    def _strip(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        v = v.strip()
+        if not v:
+            raise ValueError("must not be blank")
         return v
+
+
+class StatusChange(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class EmployeeDetail(EmployeeOut):
+    department_name: str
+    manager_name: str | None
+    direct_report_count: int
+    created_at: datetime
+
+
+class GroupMembershipOut(BaseModel):
+    membership_id: int
+    group_id: int
+    group_name: str
+    application_id: int
+    application_name: str
+    risk_level: str
+    status: str
+    assigned_at: datetime
+
+
+class RequestSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    group_id: int
+    justification: str
+    status: str
+    created_at: datetime
+
+
+class TicketSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    ticket_number: str
+    category: str
+    priority: str
+    status: str
+    created_at: datetime
+
+
+class HistoryEntry(BaseModel):
+    id: int
+    action: str
+    actor_user_id: int | None
+    created_at: datetime
+    details: dict
+
+
+class DepartmentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    description: str | None
