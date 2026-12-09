@@ -1,0 +1,9 @@
+line-length = 100
+
+[lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]  # long lines are tolerated; keep new code under 100 where practical
+
+[lint.per-file-ignores]
+# FastAPI's dependency-injection idiom puts Depends(...) calls in argument defaults.
+"app/api/*" = ["B008"]

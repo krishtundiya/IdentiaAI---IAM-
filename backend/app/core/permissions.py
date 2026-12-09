@@ -1,0 +1,61 @@
+"""Role and permission definitions. The single source of truth for RBAC policy."""
+
+from enum import StrEnum
+
+
+class Role(StrEnum):
+    SYSTEM_ADMIN = "System Administrator"
+    IAM_ANALYST = "IAM Analyst"
+    MANAGER = "Manager"
+    EMPLOYEE = "Employee"
+
+
+class Permission(StrEnum):
+    EMPLOYEE_READ_SELF = "employee:read_self"
+    EMPLOYEE_READ_REPORTS = "employee:read_reports"
+    EMPLOYEE_READ_ALL = "employee:read_all"
+    EMPLOYEE_WRITE = "employee:write"
+    DIRECTORY_MANAGE = "directory:manage"
+    TICKET_SUBMIT = "ticket:submit"
+    TICKET_PROCESS = "ticket:process"
+    REQUEST_APPROVE_STANDARD = "request:approve_standard"
+    REQUEST_APPROVE_PRIVILEGED = "request:approve_privileged"
+    POLICY_MANAGE = "policy:manage"
+    AUDIT_VIEW = "audit:view"
+    USER_ADMIN = "user:admin"
+
+
+_EMPLOYEE = {
+    Permission.EMPLOYEE_READ_SELF,
+    Permission.TICKET_SUBMIT,
+}
+_MANAGER = _EMPLOYEE | {
+    Permission.EMPLOYEE_READ_REPORTS,
+    Permission.REQUEST_APPROVE_STANDARD,
+}
+_ANALYST = _EMPLOYEE | {
+    Permission.EMPLOYEE_READ_ALL,
+    Permission.EMPLOYEE_WRITE,
+    Permission.DIRECTORY_MANAGE,
+    Permission.TICKET_PROCESS,
+    Permission.REQUEST_APPROVE_STANDARD,
+    Permission.REQUEST_APPROVE_PRIVILEGED,
+}
+
+ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
+    Role.EMPLOYEE: frozenset(_EMPLOYEE),
+    Role.MANAGER: frozenset(_MANAGER),
+    Role.IAM_ANALYST: frozenset(_ANALYST),
+    Role.SYSTEM_ADMIN: frozenset(_ANALYST | {
+        Permission.POLICY_MANAGE,
+        Permission.AUDIT_VIEW,
+        Permission.USER_ADMIN,
+    }),
+}
+
+
+def role_has_permission(role: str, permission: Permission) -> bool:
+    try:
+        return permission in ROLE_PERMISSIONS[Role(role)]
+    except (ValueError, KeyError):
+        return False  # Unknown role string => no permissions (fail closed).

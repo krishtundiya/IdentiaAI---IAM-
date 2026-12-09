@@ -14,6 +14,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
+from app.core.security import hash_password
 from app.models import (
     AccessGroup,
     AccessRequest,
@@ -30,6 +31,7 @@ from app.models import (
     GroupEntitlement,
     KnowledgeChunk,
     KnowledgeDocument,
+    RevokedToken,
     RiskEvent,
     SignInEvent,
     SodRule,
@@ -40,6 +42,15 @@ from app.models import (
 )
 
 SEED_RNG_VALUE = 20261207
+
+# DEVELOPMENT-ONLY demo credentials for the synthetic accounts. Never reuse these
+# anywhere real; they are public in this repository by design.
+DEMO_PASSWORDS = {
+    "admin": "Admin-Demo-2026!",
+    "analyst": "Analyst-Demo-2026!",
+    "manager": "Manager-Demo-2026!",
+    "employee": "Employee-Demo-2026!",
+}
 
 FIRST_NAMES = [
     "Aarav", "Elena", "Marcus", "Priya", "Liam", "Sofia", "Noah", "Maya",
@@ -65,25 +76,25 @@ def seed_database(db: Session) -> dict[str, int]:
         AppUser(
             email="admin@identia.local",
             full_name="Synthetic SysAdmin",
-            password_hash="SYNTHETIC_PLACEHOLDER_HASH_ADMIN",
+            password_hash=hash_password(DEMO_PASSWORDS["admin"]),
             role="System Administrator",
         ),
         AppUser(
             email="analyst@identia.local",
             full_name="Synthetic IAM Analyst",
-            password_hash="SYNTHETIC_PLACEHOLDER_HASH_ANALYST",
+            password_hash=hash_password(DEMO_PASSWORDS["analyst"]),
             role="IAM Analyst",
         ),
         AppUser(
             email="manager@identia.local",
             full_name="Synthetic Manager",
-            password_hash="SYNTHETIC_PLACEHOLDER_HASH_MANAGER",
+            password_hash=hash_password(DEMO_PASSWORDS["manager"]),
             role="Manager",
         ),
         AppUser(
             email="employee@identia.local",
             full_name="Synthetic Employee",
-            password_hash="SYNTHETIC_PLACEHOLDER_HASH_EMPLOYEE",
+            password_hash=hash_password(DEMO_PASSWORDS["employee"]),
             role="Employee",
         ),
     ]
@@ -145,6 +156,12 @@ def seed_database(db: Session) -> dict[str, int]:
         )
         employees.append(emp)
     db.add_all(employees[len(dept_heads) :])
+    db.flush()
+
+    # Link login accounts to workforce identities: the manager account is the head of
+    # Information Security and the employee account reports to that manager.
+    users[2].employee_id = dept_heads[1].id
+    users[3].employee_id = employees[7].id
     db.flush()
 
     # 4. Applications (8 fictional applications)
@@ -386,6 +403,7 @@ def seed_database(db: Session) -> dict[str, int]:
 def reset_database(db: Session) -> None:
     """Wipe all seeded tables in reverse dependency order."""
     for model in (
+        RevokedToken,
         AuditLog,
         RiskEvent,
         SignInEvent,

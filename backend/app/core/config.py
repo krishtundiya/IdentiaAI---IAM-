@@ -14,6 +14,14 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./identia_ai.db"
     cors_origins: str = "http://localhost:5173"
 
+    # Authentication. The default key is for local development ONLY; any other
+    # environment must supply SECRET_KEY (enforced by `validate_secret_key`).
+    secret_key: str = "dev-only-insecure-secret-key-change-me-0123456789"
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 30
+    login_max_failures: int = 5
+    login_lockout_seconds: int = 900
+
     ai_provider: str = "mock"
     llm_api_key: str = ""
 
@@ -24,10 +32,22 @@ class Settings(BaseSettings):
     )
 
     @property
+    def is_development(self) -> bool:
+        return self.environment.lower() == "development"
+
+    @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
 
+DEFAULT_SECRET_KEY = Settings.model_fields["secret_key"].default
+
+
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    settings = Settings()
+    if not settings.is_development and (
+        settings.secret_key == DEFAULT_SECRET_KEY or len(settings.secret_key) < 32
+    ):
+        raise RuntimeError("SECRET_KEY must be set to a strong value outside development.")
+    return settings

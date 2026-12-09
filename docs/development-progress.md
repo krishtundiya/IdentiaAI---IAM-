@@ -10,15 +10,21 @@
 
 - [x] **Phase 0 â€” Repository inspection & technical blueprint**
 - [x] **Phase 1 â€” Project scaffolding & local development environment**
-- [x] **Phase 2 â€” Core database, synthetic seed data & authentication** *(Models, Alembic migration, and deterministic synthetic seed complete; auth endpoints in next step)*
-- [ ] **Phase 3 â€” Identity management & simulated Active Directory**
-- [ ] **Phase 4 â€” Access requests, approvals & RBAC**
-- [ ] **Phase 5 â€” Joiner-Mover-Leaver (JML) workflow orchestration**
-- [ ] **Phase 6 â€” AI provider abstraction & IAM ticket intelligence**
-- [ ] **Phase 7 â€” Access governance (certifications & SoD conflict detection)**
-- [ ] **Phase 8 â€” AI IAM SOP knowledge assistant**
-- [ ] **Phase 9 â€” Security analytics, audit trails & operational reporting**
-- [ ] **Phase 10 â€” End-to-end polish, testing & documentation finalisation**
+- [x] **Phase 2 — Database models, migrations & synthetic seed data**
+- [x] **Phase 3 — Authentication, application users & backend RBAC** *(awaiting owner verification)*
+- [ ] **Phase 4 — Application shell, dashboard & identity management**
+- [ ] **Phase 5 — Simulated Active Directory administration**
+- [ ] **Phase 6 — IAM ticket management & AI ticket intelligence**
+- [ ] **Phase 7 — SOP knowledge base & RAG assistant**
+- [ ] **Phase 8 — JML workflow & provisioning simulation**
+- [ ] **Phase 9 — Access requests, RBAC & approval management**
+- [ ] **Phase 10 — Access certification & SoD conflict detection**
+- [ ] **Phase 11 — Security analytics & risk scoring**
+- [ ] **Phase 12 — Audit, reports & exports**
+- [ ] **Phase 13 — Integration testing, security review & hardening**
+- [ ] **Phase 14 — Documentation, GitHub portfolio & demonstration**
+
+> Numbering follows `ANTIGRAVITY_PHASE_PLAN.md` (the earlier checklist here had drifted from it).
 
 ---
 
@@ -37,3 +43,19 @@
   - Added backend health test (`backend/tests/test_health.py`), verified `pytest` (1 passed) and `ruff check` (0 errors), and verified live `/api/v1/health` response.
   - Scaffolded React + TypeScript + Vite + Tailwind CSS + Lucide frontend (`frontend/`) with typed API client (`src/api/client.ts`), reusable `Layout` shell with sidebar & top navigation (`src/components/Layout.tsx`), live `DashboardPage` health check, and placeholder pages for Phases 2â€“9.
 - **Next:** Phase 2 (Database models, migrations, and synthetic seed data).
+
+### Phase 2 — Database models, migrations & seed data
+- **Status:** Complete (see branch `phase-2-database-seed`).
+
+### Phase 3 — Authentication, application users & backend RBAC
+- **Status:** Testing (implemented; pending owner verification)
+- **Branch:** `phase-3-auth-rbac`
+- **Completed:**
+  - Argon2id password hashing, JWT login/logout (denylist), current-user dependency, inactive-user handling, login throttle, audit of login events.
+  - Roles/permissions table (`app/core/permissions.py`); role- and scope-enforced endpoints for employees (own / direct reports / all), employee create/update, ticket queue, audit log, user list.
+  - Access-request decision endpoint with self-approval prevention, privileged-approval restriction, manager reporting-scope check, immutable decisions. Does not provision.
+  - Alembic migration `a3f9c1d27b10` (`app_users.employee_id`, `revoked_tokens`); seed now uses real hashes and links manager/employee accounts to workforce identities.
+  - Dev-only admin bootstrap: `python -m app.seed.create_dev_admin`.
+- **Evidence:** `pytest` — 43 passed; `ruff check` clean; migration up/down/up and `alembic check` clean on an empty DB; live login + protected-endpoint smoke test on a fresh seeded DB.
+- **Not in this phase:** login UI / frontend auth (Phase 4 shell); directory-management endpoints (Phase 5); provisioning after approval (Phase 9).
+- **Upgrading an existing local DB:** run `alembic upgrade head`, then `python -m app.seed.seed_data --reset --yes` (old seed rows have placeholder password hashes).

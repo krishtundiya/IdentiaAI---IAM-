@@ -6,6 +6,7 @@ IDENTIA AI uses **SQLite** for local development via **SQLAlchemy ORM**, keeping
 
 ```mermaid
 erDiagram
+    employees ||--o| app_users : "login account (employee_id)"
     app_users ||--o{ approvals : "decides"
     app_users ||--o{ access_review_items : "reviews"
     app_users ||--o{ workflows : "initiates"
@@ -37,7 +38,8 @@ erDiagram
 
 | Table | Purpose | Key Columns |
 | :--- | :--- | :--- |
-| `app_users` | People who can log into IDENTIA AI | `id`, `email`, `password_hash`, `role`, `is_active` |
+| `app_users` | People who can log into IDENTIA AI | `id`, `email`, `password_hash` (Argon2id), `role`, `is_active`, `employee_id` (nullable, unique FK to `employees`) |
+| `revoked_tokens` | Logged-out JWT IDs (denylist until expiry) | `id`, `jti` (unique), `expires_at`, `revoked_at` |
 | `departments` | Organisation departments | `id`, `name`, `description` |
 | `employees` | Simulated workforce identities | `id`, `employee_number`, `name`, `email`, `department_id`, `manager_id`, `employment_status` |
 | `applications` | Simulated target applications | `id`, `name`, `application_type`, `description`, `is_active` |

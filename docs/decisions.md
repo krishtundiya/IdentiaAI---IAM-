@@ -21,3 +21,23 @@ This document records key technical decisions and explains *why* they were made 
 ## ADR-005: Separate `app_users` and `employees` Tables
 - **Decision:** Model platform operators (`app_users`) separately from simulated workforce identities (`employees`).
 - **Why:** In real IAM systems, the people *using* the IAM tool (IAM Analysts, Managers) are distinct from the full HR directory of employees being managed.
+
+## ADR-006: Stateless JWT access tokens with a logout denylist
+- **Decision:** Login returns a short-lived (30 min) signed JWT (HS256, `sub` + `jti` + `exp`). Logout stores the token's `jti` in `revoked_tokens` until it expires. The user's role and `is_active` flag are always re-read from the database, never trusted from the token.
+- **Why:** Simple to use from a React SPA without cookies/CSRF handling, yet deactivating a user or logging out takes effect immediately. No refresh tokens yet — keeps the surface small; revisit if sessions need to be longer.
+
+## ADR-007: Argon2id password hashing; generic login errors; in-memory throttle
+- **Decision:** `argon2-cffi` (Argon2id, library defaults). Wrong password, unknown email and inactive account all return the same `401` and the same timing profile. After 5 failures per email in 15 minutes login returns `429`.
+- **Why:** Avoids account enumeration and slows guessing. The throttle is in-process memory (fine for a single local server); a multi-worker deployment would need a shared store.
+
+## ADR-008: Permissions in one table, enforced by dependencies and services
+- **Decision:** `app/core/permissions.py` maps each role to a set of permissions. Routes declare `require_permission(...)`; data scoping (own record / direct reports / all) and approval rules live in services so they cannot be bypassed by a new route.
+- **Why:** One place to read and test the policy. Out-of-scope records return `404` rather than `403` so their existence is not leaked.
+
+## ADR-009: Approval rules (Phase 3 slice)
+- **Decision:** A decision can only be made on a `pending` request (`409` otherwise, so decisions are final). Nobody may decide a request they raised or one that grants access to their own employee identity. Groups with risk level `high`/`critical` are "privileged": only IAM Analyst / System Administrator may decide them. Managers may decide standard requests only for their direct reports. Approving records the decision; it does **not** provision access (Phase 9).
+- **Why:** Matches the plan's separation-of-duties rules. Self-approval is blocked for all requests, which is stricter than the plan's minimum (privileged only).
+
+## ADR-010: `app_users.employee_id` link
+- **Decision:** Optional unique FK from a login account to its workforce `employees` row.
+- **Why:** Required to answer "who are my direct reports?" and "is this my own record?". Operators (admin/analyst) can have no employee row.
