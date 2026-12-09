@@ -1,4 +1,4 @@
-# IDENTIA AI — Development Progress & Milestone Checklist
+# IDENTIA AI â€” Development Progress & Milestone Checklist
 
 ## Repository Inspection Findings (Phase 0)
 - **Workspace root:** `C:\Users\krish\OneDrive\IdentiaAI\IdentiaAI`
@@ -8,21 +8,21 @@
 
 ## Milestone Checklist
 
-- [x] **Phase 0 — Repository inspection & technical blueprint**
-- [x] **Phase 1 — Project scaffolding & local development environment**
-- [x] **Phase 2 � Database models, migrations & synthetic seed data**
-- [x] **Phase 3 � Authentication, application users & backend RBAC** *(awaiting owner verification)*
-- [ ] **Phase 4 � Application shell, dashboard & identity management**
-- [ ] **Phase 5 � Simulated Active Directory administration**
-- [ ] **Phase 6 � IAM ticket management & AI ticket intelligence**
-- [ ] **Phase 7 � SOP knowledge base & RAG assistant**
-- [ ] **Phase 8 � JML workflow & provisioning simulation**
-- [ ] **Phase 9 � Access requests, RBAC & approval management**
-- [ ] **Phase 10 � Access certification & SoD conflict detection**
-- [ ] **Phase 11 � Security analytics & risk scoring**
-- [ ] **Phase 12 � Audit, reports & exports**
-- [ ] **Phase 13 � Integration testing, security review & hardening**
-- [ ] **Phase 14 � Documentation, GitHub portfolio & demonstration**
+- [x] **Phase 0 â€” Repository inspection & technical blueprint**
+- [x] **Phase 1 â€” Project scaffolding & local development environment**
+- [x] **Phase 2 — Database models, migrations & synthetic seed data**
+- [x] **Phase 3 — Authentication, application users & backend RBAC**
+- [x] **Phase 4 — Application shell, dashboard & identity management** *(awaiting owner verification)*
+- [ ] **Phase 5 — Simulated Active Directory administration**
+- [ ] **Phase 6 — IAM ticket management & AI ticket intelligence**
+- [ ] **Phase 7 — SOP knowledge base & RAG assistant**
+- [ ] **Phase 8 — JML workflow & provisioning simulation**
+- [ ] **Phase 9 — Access requests, RBAC & approval management**
+- [ ] **Phase 10 — Access certification & SoD conflict detection**
+- [ ] **Phase 11 — Security analytics & risk scoring**
+- [ ] **Phase 12 — Audit, reports & exports**
+- [ ] **Phase 13 — Integration testing, security review & hardening**
+- [ ] **Phase 14 — Documentation, GitHub portfolio & demonstration**
 
 > Numbering follows `ANTIGRAVITY_PHASE_PLAN.md` (the earlier checklist here had drifted from it).
 
@@ -30,24 +30,24 @@
 
 ## Phase Log
 
-### Phase 0 — Repository Inspection & Technical Blueprint
+### Phase 0 â€” Repository Inspection & Technical Blueprint
 - **Status:** Complete
 - **Completed:**
   - Created `AGENTS.md`, `README.md`, `docs/architecture.md`, `docs/database-schema.md`, `docs/decisions.md`, and `docs/development-progress.md`.
 
-### Phase 1 — Project Scaffolding & Local Development Environment
+### Phase 1 â€” Project Scaffolding & Local Development Environment
 - **Status:** Complete
 - **Completed:**
   - Added `.gitignore`, `.env.example`, and updated `README.md` with local run instructions.
   - Scaffolded FastAPI backend (`backend/`) with central settings (`app/core/config.py`), SQLite database bootstrap (`app/core/database.py`), structured logging (`app/core/logging.py`), consistent error handlers (`app/core/exceptions.py`), CORS, and `/api/v1/health` endpoint (`app/api/health.py`).
   - Added backend health test (`backend/tests/test_health.py`), verified `pytest` (1 passed) and `ruff check` (0 errors), and verified live `/api/v1/health` response.
-  - Scaffolded React + TypeScript + Vite + Tailwind CSS + Lucide frontend (`frontend/`) with typed API client (`src/api/client.ts`), reusable `Layout` shell with sidebar & top navigation (`src/components/Layout.tsx`), live `DashboardPage` health check, and placeholder pages for Phases 2–9.
+  - Scaffolded React + TypeScript + Vite + Tailwind CSS + Lucide frontend (`frontend/`) with typed API client (`src/api/client.ts`), reusable `Layout` shell with sidebar & top navigation (`src/components/Layout.tsx`), live `DashboardPage` health check, and placeholder pages for Phases 2â€“9.
 - **Next:** Phase 2 (Database models, migrations, and synthetic seed data).
 
-### Phase 2 � Database models, migrations & seed data
+### Phase 2 — Database models, migrations & seed data
 - **Status:** Complete (see branch `phase-2-database-seed`).
 
-### Phase 3 � Authentication, application users & backend RBAC
+### Phase 3 — Authentication, application users & backend RBAC
 - **Status:** Testing (implemented; pending owner verification)
 - **Branch:** `phase-3-auth-rbac`
 - **Completed:**
@@ -56,6 +56,17 @@
   - Access-request decision endpoint with self-approval prevention, privileged-approval restriction, manager reporting-scope check, immutable decisions. Does not provision.
   - Alembic migration `a3f9c1d27b10` (`app_users.employee_id`, `revoked_tokens`); seed now uses real hashes and links manager/employee accounts to workforce identities.
   - Dev-only admin bootstrap: `python -m app.seed.create_dev_admin`.
-- **Evidence:** `pytest` � 43 passed; `ruff check` clean; migration up/down/up and `alembic check` clean on an empty DB; live login + protected-endpoint smoke test on a fresh seeded DB.
+- **Evidence:** `pytest` — 43 passed; `ruff check` clean; migration up/down/up and `alembic check` clean on an empty DB; live login + protected-endpoint smoke test on a fresh seeded DB.
 - **Not in this phase:** login UI / frontend auth (Phase 4 shell); directory-management endpoints (Phase 5); provisioning after approval (Phase 9).
 - **Upgrading an existing local DB:** run `alembic upgrade head`, then `python -m app.seed.seed_data --reset --yes` (old seed rows have placeholder password hashes).
+
+### Phase 4 — Application shell, dashboard & identity management
+- **Status:** Testing (implemented; pending owner verification)
+- **Branch:** `phase-4-dashboard-identities` (built on `phase-3-auth-rbac`)
+- **Completed:**
+  - Backend: `GET /dashboard/summary` (all figures from SQL queries; "awaiting my approval" mirrors the approval rules), departments list, employee filters/sorting, detail with department/manager names, access/requests/tickets/history views, activate/deactivate with mandatory reason. `PATCH` no longer accepts lifecycle status and rejects reporting loops.
+  - Seed: more synthetic tickets, workflows (incl. failed) and risk events so charts have a realistic spread.
+  - Frontend: login page, session handling, role-aware navigation, dashboard (9 metric cards, 4 bar charts with table view), identity list (search, department/status filters, pagination), detail page (applications & groups, requests, tickets, history tabs), create/edit form with validation and manager picker, deactivate/activate confirmation dialog. Loading, empty, success and error states throughout.
+- **Evidence:** backend `pytest` — 55 passed; `ruff check` clean. Frontend `vitest` — 9 passed; `tsc --noEmit` clean; `vite build` OK. Live API smoke test on a fresh migrated + seeded DB (login, dashboard, CORS preflight from `localhost:5173`).
+- **Not yet tested:** manual click-through in a real browser (please verify), Playwright E2E (planned for Phase 13).
+- **Not in this phase:** ticket intelligence, JML, access governance.

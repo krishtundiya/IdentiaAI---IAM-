@@ -41,3 +41,15 @@ This document records key technical decisions and explains *why* they were made 
 ## ADR-010: `app_users.employee_id` link
 - **Decision:** Optional unique FK from a login account to its workforce `employees` row.
 - **Why:** Required to answer "who are my direct reports?" and "is this my own record?". Operators (admin/analyst) can have no employee row.
+
+## ADR-011: Dashboard visible to IAM staff only
+- **Decision:** `GET /dashboard/summary` requires `dashboard:view` (Analyst, Admin). Managers and employees see a personal home with a link to their own identity. Recent audit activity is included only for `audit:view` holders.
+- **Why:** Organisation-wide counts (risk, failures) are operational data, not something every employee needs; keeps least privilege consistent with the audit rules.
+
+## ADR-012: Lifecycle status changes only through explicit actions
+- **Decision:** `employment_status` is removed from `PATCH /employees/{id}`; `activate`/`deactivate` endpoints require a reason and write audit events. Nothing deletes an identity.
+- **Why:** Status changes are sensitive JML events; separating them makes them auditable and keeps history intact.
+
+## ADR-013: No chart library
+- **Decision:** Dashboard charts are simple single-series horizontal bars built with Tailwind, each with a table view.
+- **Why:** Four category counts don't justify a charting dependency; the table toggle keeps numbers accessible.

@@ -12,7 +12,8 @@
 
 ## Current Status
 - **Phases 0–2:** blueprint, scaffolding, database models/migrations/seed — complete.
-- **Phase 3 (authentication & backend RBAC):** implemented, awaiting verification. See [docs/security.md](docs/security.md) and [docs/api-documentation.md](docs/api-documentation.md).
+- **Phase 3 (authentication & backend RBAC):** complete.
+- **Phase 4 (dashboard & identity management):** implemented, awaiting verification. Sign in at `http://localhost:5173` with a demo account. See [docs/security.md](docs/security.md) and [docs/api-documentation.md](docs/api-documentation.md).
 
 ### Database, demo accounts and dev admin (synthetic, development only)
 ```powershell
@@ -56,13 +57,16 @@ npm run dev
 
 ### 4. Quality & Tests
 ```powershell
-# Backend tests & linting
-pytest backend\tests
-ruff check backend
+# Backend tests & linting (from backend/)
+cd backend
+python -m pytest
+python -m ruff check .
+cd ..
 
-# Frontend type-check & build
+# Frontend tests, type-check & build
 cd frontend
-npx tsc --noEmit
+npm test
+npm run typecheck
 npm run build
 ```
 
