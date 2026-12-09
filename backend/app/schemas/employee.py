@@ -19,6 +19,7 @@ class EmployeeOut(BaseModel):
     employment_status: str
     ad_username: str
     ad_account_locked: bool
+    ad_account_enabled: bool
 
 
 class EmployeeCreate(BaseModel):

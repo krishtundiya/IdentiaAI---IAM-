@@ -24,6 +24,8 @@ class Permission(StrEnum):
     AUDIT_VIEW = "audit:view"
     USER_ADMIN = "user:admin"
     DASHBOARD_VIEW = "dashboard:view"
+    # Re-enable a directory account whose identity is not active (break-glass).
+    DIRECTORY_OVERRIDE = "directory:override"
 
 
 _EMPLOYEE = {
@@ -52,6 +54,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
         Permission.POLICY_MANAGE,
         Permission.AUDIT_VIEW,
         Permission.USER_ADMIN,
+        Permission.DIRECTORY_OVERRIDE,
     }),
 }
 

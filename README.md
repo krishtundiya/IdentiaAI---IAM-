@@ -13,7 +13,8 @@
 ## Current Status
 - **Phases 0–2:** blueprint, scaffolding, database models/migrations/seed — complete.
 - **Phase 3 (authentication & backend RBAC):** complete.
-- **Phase 4 (dashboard & identity management):** implemented, awaiting verification. Sign in at `http://localhost:5173` with a demo account. See [docs/security.md](docs/security.md) and [docs/api-documentation.md](docs/api-documentation.md).
+- **Phase 4 (dashboard & identity management):** implemented, awaiting verification.
+- **Phase 5 (simulated Active Directory):** implemented, awaiting verification. Directory Management is available to IAM Analyst and System Administrator accounts. Sign in at `http://localhost:5173` with a demo account. See [docs/security.md](docs/security.md) and [docs/api-documentation.md](docs/api-documentation.md).
 
 ### Database, demo accounts and dev admin (synthetic, development only)
 ```powershell

@@ -1,5 +1,13 @@
 import type {
   DashboardSummary,
+  DirectoryGroup,
+  DirectoryUser,
+  DirectoryUserDetail,
+  GroupMember,
+  InactiveAccount,
+  NLSearchResult,
+  OrgUnit,
+  ResetPasswordResult,
   Department,
   Employee,
   EmployeeDetail,
@@ -103,6 +111,45 @@ export const api = {
     post<Employee>(`/employees/${id}/deactivate`, { reason }),
   activateEmployee: (id: number, reason: string) =>
     post<Employee>(`/employees/${id}/activate`, { reason }),
+
+  // --- Simulated directory -----------------------------------------------------------
+  directoryUsers: (params: Record<string, string | number | boolean | undefined>) =>
+    request<Page<DirectoryUser>>(`/directory/users${query(params)}`),
+  directoryUser: (id: number) => request<DirectoryUserDetail>(`/directory/users/${id}`),
+  directorySearch: (q: string, offset = 0) =>
+    post<NLSearchResult>(`/directory/search${query({ limit: 25, offset })}`, { query: q }),
+  directoryExamples: () => request<string[]>("/directory/search/examples"),
+  directoryInactive: (days: number, offset = 0) =>
+    request<Page<InactiveAccount>>(`/directory/inactive${query({ days, offset, limit: 25 })}`),
+  directoryOUs: () => request<OrgUnit[]>("/directory/ous"),
+  directoryGroups: (params: Record<string, string | boolean | undefined> = {}) =>
+    request<DirectoryGroup[]>(`/directory/groups${query(params)}`),
+  directoryGroupMembers: (id: number) => request<GroupMember[]>(`/directory/groups/${id}/members`),
+  directoryAction: (
+    id: number,
+    action: "enable" | "disable" | "lock" | "unlock",
+    reason: string,
+    override = false,
+  ) =>
+    post<DirectoryUserDetail>(
+      `/directory/users/${id}/${action}`,
+      action === "enable" ? { reason, override } : { reason },
+    ),
+  directoryResetPassword: (id: number, reason: string) =>
+    post<ResetPasswordResult>(`/directory/users/${id}/reset-password`, { reason }),
+  directoryUpdateUser: (id: number, data: { job_title?: string; ou_id?: number }) =>
+    request<DirectoryUserDetail>(`/directory/users/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+  directoryGroupHistory: (id: number) =>
+    request<HistoryEntry[]>(`/directory/users/${id}/group-history`),
+  directoryAddGroup: (
+    id: number,
+    data: { group_id: number; reason: string; access_request_id?: number },
+  ) => post<{ membership_id: number; status: string }>(`/directory/users/${id}/groups`, data),
+  directoryRemoveGroup: (id: number, groupId: number, reason: string) =>
+    post<void>(`/directory/users/${id}/groups/${groupId}/remove`, { reason }),
 };
 
 /** Kept for backwards compatibility with the Phase 1 health check. */

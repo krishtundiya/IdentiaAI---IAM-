@@ -183,7 +183,15 @@ export function IdentityDetailPage() {
           </div>
           <div>
             <dt className="text-xs text-slate-500">Directory account</dt>
-            <dd><Badge value={emp.ad_account_locked ? "locked" : "enabled"} /></dd>
+            <dd className="flex gap-1">
+              <Badge value={emp.ad_account_enabled ? "enabled" : "disabled"} />
+              {emp.ad_account_locked && <Badge value="locked" />}
+              {can("directory:manage") && (
+                <Link className="ml-1 text-xs font-medium text-sky-700 hover:underline" to={`/directory/users/${id}`}>
+                  Manage
+                </Link>
+              )}
+            </dd>
           </div>
         </dl>
       </Card>

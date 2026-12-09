@@ -1,4 +1,4 @@
-# IDENTIA AI — Security Design (as implemented through Phase 4)
+# IDENTIA AI — Security Design (as implemented through Phase 5)
 
 > Local learning project with synthetic data. Not a certified security product. Do not expose it publicly with real credentials or data.
 
@@ -19,7 +19,8 @@ Policy lives in `backend/app/core/permissions.py`.
 | Read direct reports | | ✅ | ✅ (all) | ✅ (all) |
 | Read all employees | | | ✅ | ✅ |
 | Create / modify employees | | | ✅ | ✅ |
-| Manage directory records (permission defined; endpoints in Phase 5) | | | ✅ | ✅ |
+| Manage simulated directory accounts and groups | | | ✅ | ✅ |
+| Enable account of a non-active identity (audited override) | | | | ✅ |
 | Process tickets | | | ✅ | ✅ |
 | Approve standard requests | | ✅ (direct reports) | ✅ | ✅ |
 | Approve privileged requests | | | ✅ | ✅ |
@@ -33,6 +34,15 @@ Policy lives in `backend/app/core/permissions.py`.
 - Unknown role strings have no permissions (fail closed).
 - Out-of-scope employee IDs return `404`.
 - Approval rules: see ADR-009. Denied attempts are written to the audit log (`approval_denied`).
+
+## Directory simulator safety (Phase 5)
+- No LDAP/AD client, no shell, no PowerShell. Actions only update rows in the local database.
+- Natural-language search is a fixed regex allowlist mapped to the same parameterised filters as the list endpoint. User text never becomes SQL or code; unsupported questions get `422`.
+- Password reset is simulated: no password is generated, returned, logged or stored.
+- Disabled and locked are independent; unlocking never enables.
+- Inactive or terminated identities and disabled accounts cannot receive new group memberships.
+- Privileged groups (risk `high`/`critical`) can only be granted against an approved access request for the same identity and group; the request is consumed (`fulfilled`) so it cannot be replayed.
+- Every directory change, including a denied override attempt, writes an audit event on the employee.
 
 ## Dev-only admin bootstrap
 ```powershell

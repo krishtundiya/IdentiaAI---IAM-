@@ -13,7 +13,13 @@ from app.models.governance import (
     AuditLog,
     SodRule,
 )
-from app.models.identity import AppUser, Department, Employee, RevokedToken
+from app.models.identity import (
+    AppUser,
+    Department,
+    Employee,
+    OrganizationalUnit,
+    RevokedToken,
+)
 from app.models.knowledge_security import (
     KnowledgeChunk,
     KnowledgeDocument,
@@ -45,6 +51,7 @@ __all__ = [
     "GroupEntitlement",
     "KnowledgeChunk",
     "KnowledgeDocument",
+    "OrganizationalUnit",
     "RevokedToken",
     "RiskEvent",
     "SignInEvent",

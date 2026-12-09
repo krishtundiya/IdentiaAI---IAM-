@@ -8,9 +8,9 @@ import argparse
 import json
 import random
 import sys
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
@@ -31,6 +31,7 @@ from app.models import (
     GroupEntitlement,
     KnowledgeChunk,
     KnowledgeDocument,
+    OrganizationalUnit,
     RevokedToken,
     RiskEvent,
     SignInEvent,
@@ -162,6 +163,41 @@ def seed_database(db: Session) -> dict[str, int]:
     # Information Security and the employee account reports to that manager.
     users[2].employee_id = dept_heads[1].id
     users[3].employee_id = employees[7].id
+    db.flush()
+
+    # 3b. Simulated directory: OU tree and account state.
+    base_dn = "DC=identia,DC=local"
+    root = OrganizationalUnit(name="IDENTIA", distinguished_name=f"OU=IDENTIA,{base_dn}",
+                              description="Synthetic directory root")
+    db.add(root)
+    db.flush()
+    users_ou = OrganizationalUnit(name="Users", parent_id=root.id,
+                                  distinguished_name=f"OU=Users,OU=IDENTIA,{base_dn}")
+    disabled_ou = OrganizationalUnit(name="Disabled Accounts", parent_id=root.id,
+                                     distinguished_name=f"OU=Disabled Accounts,OU=IDENTIA,{base_dn}")
+    db.add_all([users_ou, disabled_ou])
+    db.flush()
+    dept_ous: dict[int, OrganizationalUnit] = {}
+    for dept in departments:
+        ou = OrganizationalUnit(
+            name=dept.name, parent_id=users_ou.id,
+            distinguished_name=f"OU={dept.name},OU=Users,OU=IDENTIA,{base_dn}",
+        )
+        db.add(ou)
+        dept_ous[dept.id] = ou
+    db.flush()
+    now = datetime.now(UTC)
+    for idx, emp in enumerate(employees):
+        terminated = emp.employment_status == "terminated"
+        emp.ou_id = disabled_ou.id if terminated else dept_ous[emp.department_id].id
+        emp.ad_account_enabled = not terminated
+        emp.ad_password_last_set = now - timedelta(days=rng.randint(1, 120))
+        # Every 9th account has never logged on; others logged on 0-200 days ago, so the
+        # inactive-account report has a realistic spread.
+        emp.ad_last_logon_at = (
+            None if idx % 9 == 4 else now - timedelta(days=rng.choice([0, 1, 3, 7, 14, 30, 45,
+                                                                         95, 120, 200]))
+        )
     db.flush()
 
     # 4. Applications (8 fictional applications)
@@ -474,8 +510,12 @@ def reset_database(db: Session) -> None:
         Application,
         Employee,
         Department,
+        OrganizationalUnit,
         AppUser,
     ):
+        if model is OrganizationalUnit:
+            # Self-referencing RESTRICT FK: detach children before deleting the tree.
+            db.execute(update(OrganizationalUnit).values(parent_id=None))
         db.execute(delete(model))
     db.commit()
 

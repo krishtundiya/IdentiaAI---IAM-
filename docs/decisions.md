@@ -53,3 +53,15 @@ This document records key technical decisions and explains *why* they were made 
 ## ADR-013: No chart library
 - **Decision:** Dashboard charts are simple single-series horizontal bars built with Tailwind, each with a table view.
 - **Why:** Four category counts don't justify a charting dependency; the table toggle keeps numbers accessible.
+
+## ADR-014: Directory state lives on the employee row
+- **Decision:** The simulated AD account is one-to-one with the identity, so its state (`ad_account_enabled`, `ad_account_locked`, password/logon timestamps, `ou_id`) is stored on `employees`, and OUs are a separate self-referencing table.
+- **Why:** Avoids a duplicate "AD user" copy of each identity, which the plan forbids (modules share data). Enabled and locked are separate booleans because they are separate states in AD.
+
+## ADR-015: Privileged group grants consume an approved access request
+- **Decision:** Adding a `high`/`critical` group requires `access_request_id` of an `approved` request for the same employee and group; it is then marked `fulfilled`.
+- **Why:** "Stronger approval controls" for privileged groups using the Phase 3 approval rules (no self-approval, analyst/admin approver), without building the Phase 9 provisioning engine early. One approval = one grant.
+
+## ADR-016: Natural-language directory search is a regex allowlist
+- **Decision:** No LLM is involved in Phase 5. A small set of intents (inactive, locked, disabled, privileged, group members, plus an optional department) is recognised with regular expressions and mapped to the existing structured filters.
+- **Why:** Deterministic, testable and safe: user text never reaches SQL or code. An AI provider can later propose the same structured filters, still validated by this code.

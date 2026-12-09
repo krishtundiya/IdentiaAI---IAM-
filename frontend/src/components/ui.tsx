@@ -112,6 +112,8 @@ const BADGE_STYLES: Record<string, string> = {
   high: "bg-rose-50 text-rose-700 ring-rose-600/20",
   critical: "bg-rose-100 text-rose-800 ring-rose-700/30",
   escalated: "bg-rose-50 text-rose-700 ring-rose-600/20",
+  privileged: "bg-rose-50 text-rose-700 ring-rose-600/20",
+  added: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
 };
 
 /** Status labels always show text, never colour alone. */
@@ -173,9 +175,11 @@ export function ConfirmDialog({
   confirmLabel,
   requireReason = false,
   danger = false,
+  extra,
   onConfirm,
   onCancel,
 }: {
+  extra?: ReactNode;
   title: string;
   message: string;
   confirmLabel: string;
@@ -223,6 +227,7 @@ export function ConfirmDialog({
             />
           </label>
         )}
+        {extra && <div className="mt-3">{extra}</div>}
         {error && (
           <div className="mt-3">
             <ErrorBanner message={error} />

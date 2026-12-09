@@ -37,6 +37,7 @@ const emp = {
   employment_status: "active",
   ad_username: "syn_maya",
   ad_account_locked: false,
+  ad_account_enabled: true,
 };
 
 describe("authentication", () => {

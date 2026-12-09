@@ -12,6 +12,8 @@ erDiagram
     app_users ||--o{ workflows : "initiates"
 
     departments ||--o{ employees : "contains"
+    organizational_units ||--o{ employees : "contains (ou_id)"
+    organizational_units ||--o{ organizational_units : "parent_id"
     employees ||--o{ employees : "manages (manager_id)"
     employees ||--o{ employee_groups : "assigned"
     employees ||--o{ access_requests : "subject of"
@@ -39,13 +41,14 @@ erDiagram
 | Table | Purpose | Key Columns |
 | :--- | :--- | :--- |
 | `app_users` | People who can log into IDENTIA AI | `id`, `email`, `password_hash` (Argon2id), `role`, `is_active`, `employee_id` (nullable, unique FK to `employees`) |
+| `organizational_units` | Simulated directory OU tree | `id`, `name`, `distinguished_name` (unique), `parent_id` (self FK) |
 | `revoked_tokens` | Logged-out JWT IDs (denylist until expiry) | `id`, `jti` (unique), `expires_at`, `revoked_at` |
 | `departments` | Organisation departments | `id`, `name`, `description` |
-| `employees` | Simulated workforce identities | `id`, `employee_number`, `name`, `email`, `department_id`, `manager_id`, `employment_status` |
+| `employees` | Simulated workforce identities | `id`, `employee_number`, `name`, `email`, `department_id`, `manager_id`, `employment_status`, `ad_username`, `ad_account_enabled`, `ad_account_locked`, `ad_must_change_password`, `ad_password_last_set`, `ad_last_logon_at`, `ou_id` |
 | `applications` | Simulated target applications | `id`, `name`, `application_type`, `description`, `is_active` |
 | `access_groups` | Groups/roles within applications | `id`, `name`, `application_id`, `description`, `risk_level` |
 | `entitlements` | Fine-grained permissions | `id`, `name`, `description`, `risk_level` |
-| `employee_groups` | Employee-to-group assignments | `id`, `employee_id`, `group_id`, `assigned_at`, `status` |
+| `employee_groups` | Employee-to-group assignments | `id`, `employee_id`, `group_id`, `assigned_at`, `status` (`active`/`removed`), `removed_at` |
 | `group_entitlements` | Group-to-entitlement mappings | `id`, `group_id`, `entitlement_id` |
 | `access_requests` | Requests for access | `id`, `employee_id`, `requested_by`, `group_id`, `justification`, `status` |
 | `approvals` | Approval decisions | `id`, `request_id`, `approver_user_id`, `decision`, `comments`, `decided_at` |

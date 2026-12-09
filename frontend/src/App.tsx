@@ -5,6 +5,8 @@ import type { Permission } from "./auth/permissions";
 import { Layout } from "./components/Layout";
 import { Loading } from "./components/ui";
 import { DashboardPage } from "./pages/DashboardPage";
+import { DirectoryPage } from "./pages/directory/DirectoryPage";
+import { DirectoryUserPage } from "./pages/directory/DirectoryUserPage";
 import { IdentityDetailPage } from "./pages/identities/IdentityDetailPage";
 import { IdentityFormPage } from "./pages/identities/IdentityFormPage";
 import { IdentityListPage } from "./pages/identities/IdentityListPage";
@@ -70,7 +72,19 @@ export function AppRoutes() {
               />
               <Route
                 path="/directory"
-                element={<PlaceholderPage title="Directory Management" phase="Phase 5" />}
+                element={
+                  <RequirePermission permission="directory:manage">
+                    <DirectoryPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/directory/users/:id"
+                element={
+                  <RequirePermission permission="directory:manage">
+                    <DirectoryUserPage />
+                  </RequirePermission>
+                }
               />
               <Route
                 path="/requests"

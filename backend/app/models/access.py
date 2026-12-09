@@ -85,6 +85,8 @@ class EmployeeGroup(Base):
     assigned_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    # Set when the membership is removed; the row is kept (status="removed") as history.
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     employee: Mapped["Employee"] = relationship(  # type: ignore[name-defined]
         back_populates="group_memberships"

@@ -36,6 +36,7 @@ export interface Employee {
   employment_status: EmploymentStatus;
   ad_username: string;
   ad_account_locked: boolean;
+  ad_account_enabled: boolean;
 }
 
 export interface EmployeeDetail extends Employee {
@@ -126,4 +127,72 @@ export interface EmployeeInput {
 export interface ActivityEntry extends HistoryEntry {
   target_type: string;
   target_id: string;
+}
+
+export interface DirectoryUser {
+  id: number;
+  employee_number: string;
+  name: string;
+  email: string;
+  job_title: string;
+  department_id: number;
+  employment_status: EmploymentStatus;
+  ad_username: string;
+  ad_account_enabled: boolean;
+  ad_account_locked: boolean;
+  ad_must_change_password: boolean;
+  ad_password_last_set: string | null;
+  ad_last_logon_at: string | null;
+  ou_id: number | null;
+}
+
+export interface DirectoryUserDetail extends DirectoryUser {
+  ou_distinguished_name: string | null;
+  department_name: string;
+  privileged_group_count: number;
+}
+
+export interface InactiveAccount extends DirectoryUser {
+  days_since_logon: number | null;
+}
+
+export interface OrgUnit {
+  id: number;
+  name: string;
+  distinguished_name: string;
+  parent_id: number | null;
+  description: string | null;
+  user_count: number;
+}
+
+export interface DirectoryGroup {
+  id: number;
+  name: string;
+  application_id: number;
+  application_name: string;
+  risk_level: string;
+  privileged: boolean;
+  member_count: number;
+}
+
+export interface GroupMember {
+  employee_id: number;
+  name: string;
+  ad_username: string;
+  ad_account_enabled: boolean;
+  employment_status: EmploymentStatus;
+  assigned_at: string;
+}
+
+export interface NLSearchResult {
+  intents: string[];
+  filters: Record<string, unknown>;
+  explanation: string;
+  results: Page<DirectoryUser>;
+}
+
+export interface ResetPasswordResult {
+  message: string;
+  must_change_password: boolean;
+  password_last_set: string;
 }

@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, false, func, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -42,6 +42,22 @@ class RevokedToken(Base):
     )
 
 
+class OrganizationalUnit(Base):
+    """Simulated directory OU hierarchy (self-referencing tree)."""
+
+    __tablename__ = "organizational_units"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    distinguished_name: Mapped[str] = mapped_column(
+        String(400), unique=True, nullable=False, index=True
+    )
+    parent_id: Mapped[int | None] = mapped_column(
+        ForeignKey("organizational_units.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    description: Mapped[str | None] = mapped_column(String(300), nullable=True)
+
+
 class Department(Base):
     __tablename__ = "departments"
 
@@ -73,6 +89,23 @@ class Employee(Base):
     )
     ad_username: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     ad_account_locked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # Simulated directory account state. "Enabled" and "locked" are independent, as in
+    # Active Directory: a disabled account can also be locked, and unlocking never enables.
+    ad_account_enabled: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=true(), nullable=False, index=True
+    )
+    ad_must_change_password: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
+    ad_password_last_set: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    ad_last_logon_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, index=True
+    )
+    ou_id: Mapped[int | None] = mapped_column(
+        ForeignKey("organizational_units.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

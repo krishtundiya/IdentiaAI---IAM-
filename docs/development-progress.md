@@ -13,7 +13,7 @@
 - [x] **Phase 2 — Database models, migrations & synthetic seed data**
 - [x] **Phase 3 — Authentication, application users & backend RBAC**
 - [x] **Phase 4 — Application shell, dashboard & identity management** *(awaiting owner verification)*
-- [ ] **Phase 5 — Simulated Active Directory administration**
+- [x] **Phase 5 — Simulated Active Directory administration** *(awaiting owner verification)*
 - [ ] **Phase 6 — IAM ticket management & AI ticket intelligence**
 - [ ] **Phase 7 — SOP knowledge base & RAG assistant**
 - [ ] **Phase 8 — JML workflow & provisioning simulation**
@@ -70,3 +70,16 @@
 - **Evidence:** backend `pytest` — 55 passed; `ruff check` clean. Frontend `vitest` — 9 passed; `tsc --noEmit` clean; `vite build` OK. Live API smoke test on a fresh migrated + seeded DB (login, dashboard, CORS preflight from `localhost:5173`).
 - **Not yet tested:** manual click-through in a real browser (please verify), Playwright E2E (planned for Phase 13).
 - **Not in this phase:** ticket intelligence, JML, access governance.
+
+### Phase 5 — Simulated Active Directory administration
+- **Status:** Testing (implemented; pending owner verification)
+- **Branch:** `phase-5-directory-simulator` (built on `phase-4-dashboard-identities`)
+- **Completed:**
+  - Schema (migration `b7e2d4c91a35`): `organizational_units` tree; employee directory state (`ad_account_enabled`, `ad_must_change_password`, `ad_password_last_set`, `ad_last_logon_at`, `ou_id`); `employee_groups.removed_at`.
+  - Seed: OU tree (root, Users with one OU per department, Disabled Accounts); terminated identities disabled and placed in Disabled Accounts; synthetic last-logon spread incl. never-logged-on.
+  - API: user list/search/filters, create/modify, enable/disable, lock/unlock, simulated password reset, OU tree, groups and members, add/remove membership, membership history, inactive-account report, natural-language search with allowlisted intents.
+  - Rules: see `docs/security.md` → Directory simulator safety.
+  - UI: Directory page (Users with NL search + filters, Groups with members, OU tree, Inactive accounts), directory user page with confirmed actions (mandatory reason), membership add/remove, history; clear "Simulator" label everywhere.
+- **Evidence:** backend `pytest` — 81 passed; `ruff` clean; migration up/down/up + `alembic check` clean. Frontend `vitest` — 14 passed; `tsc` clean; `vite build` OK. Live smoke test on a fresh DB (NL search "Find inactive Finance users", inactive report).
+- **Not yet tested:** manual click-through in a real browser (please verify).
+- **Upgrading an existing local DB:** `python -m alembic upgrade head`, then `python -m app.seed.seed_data --reset --yes` to get OUs and account states.

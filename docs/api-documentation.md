@@ -1,4 +1,4 @@
-# IDENTIA AI — API (through Phase 4)
+# IDENTIA AI — API (through Phase 5)
 
 Base path `/api/v1`. Interactive docs: `http://localhost:8000/docs`. Errors: `{"error": "...", "message": "..."}`. Lists return `{items, total, limit, offset}` (`limit` 1–100).
 
@@ -24,3 +24,25 @@ Base path `/api/v1`. Interactive docs: `http://localhost:8000/docs`. Errors: `{"
 | `GET /tickets` | Analyst, Admin | read-only queue (full module in Phase 6) |
 | `GET /audit-logs?action=` | Admin | newest first |
 | `GET /admin/users` | Admin | application accounts (no hashes) |
+
+## Directory simulator (Phase 5) — Analyst, Admin only
+
+All actions change local synthetic records; nothing contacts a real directory. Every write takes `{reason}` (3–500 chars) and is audited against the employee.
+
+| Method & path | Notes |
+| :--- | :--- |
+| `GET /directory/users?search=&ou_id=&department_id=&enabled=&locked=&group_id=&privileged=&inactive_days=` | paged |
+| `POST /directory/search` `{query}` | allowlisted natural-language intents → filters; `422` with examples if unsupported |
+| `GET /directory/search/examples` | supported questions |
+| `GET /directory/inactive?days=90` | enabled accounts with no logon in N days (or never), with `days_since_logon` |
+| `POST /directory/users` | create identity + account in an OU; must change password at first logon |
+| `GET /directory/users/{id}` / `PATCH` | detail incl. OU DN; patch `job_title`, `ou_id` |
+| `POST /directory/users/{id}/enable` `{reason, override?}` | `409` if identity not active/on leave; `override=true` only for System Administrator |
+| `POST /directory/users/{id}/disable` | does not change lock state |
+| `POST /directory/users/{id}/lock` / `unlock` | does not change enabled state |
+| `POST /directory/users/{id}/reset-password` | simulated; returns no password; `409` if disabled |
+| `POST /directory/users/{id}/groups` `{group_id, reason, access_request_id?}` | `409` if identity inactive, account disabled, already a member, or privileged group without an approved matching request (request becomes `fulfilled`) |
+| `POST /directory/users/{id}/groups/{group_id}/remove` | membership kept as `removed` |
+| `GET /directory/users/{id}/group-history` | added/removed events |
+| `GET /directory/ous` | flat list with `parent_id` and user counts |
+| `GET /directory/groups?search=&privileged=` / `GET /directory/groups/{id}/members` | |
