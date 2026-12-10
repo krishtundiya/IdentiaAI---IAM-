@@ -83,6 +83,7 @@ def test_profile_change_records_actor_and_before_after(client, login, db):
     entry = client.get(f"{API}/audit-logs/{e.id}", headers=login("admin")).json()
     assert entry["actor_email"] == "analyst@identia.local"
     assert entry["after"] == {"job_title": "Senior Analyst"}
+    assert entry["created_at"].endswith(("Z", "+00:00"))  # explicit UTC for the browser
 
 
 def test_ticket_and_request_link_related_record(client, login, db):

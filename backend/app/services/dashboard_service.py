@@ -1,6 +1,7 @@
 """Database-backed dashboard metrics. No hardcoded figures."""
 
 import json
+from datetime import UTC
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -99,7 +100,8 @@ def build_summary(db: Session, user: AppUser) -> dict:
             {
                 "id": r.id, "action": r.action, "target_type": r.target_type,
                 "target_id": r.target_id, "actor_user_id": r.actor_user_id,
-                "created_at": r.created_at, "details": json.loads(r.details_json or "{}"),
+                "created_at": r.created_at.replace(tzinfo=r.created_at.tzinfo or UTC),
+                "details": json.loads(r.details_json or "{}"),
             }
             for r in rows
         ]

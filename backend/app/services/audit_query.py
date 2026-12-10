@@ -77,6 +77,11 @@ def _people(db: Session, rows: list[AuditLog]) -> tuple[dict, dict]:
     return users, emps
 
 
+def _utc(dt: datetime) -> datetime:
+    """SQLite returns naive values; audit timestamps are stored in UTC."""
+    return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt
+
+
 def _load(raw: str | None):
     if raw is None:
         return None
@@ -92,7 +97,7 @@ def to_dicts(db: Session, rows: list[AuditLog]) -> list[dict]:
     for r in rows:
         u, e = users.get(r.actor_user_id), emps.get(r.employee_id)
         out.append({
-            "id": r.id, "created_at": r.created_at, "actor_user_id": r.actor_user_id,
+            "id": r.id, "created_at": _utc(r.created_at), "actor_user_id": r.actor_user_id,
             "actor_name": u.full_name if u else ("system" if r.actor_user_id is None else None),
             "actor_email": u.email if u else None, "actor_role": u.role if u else None,
             "action": r.action, "result": r.result, "target_type": r.target_type,
