@@ -31,6 +31,7 @@ def requestable_groups(user: AppUser = Depends(get_current_user),
                       .where(Application.is_active.is_(True))
                       .order_by(Application.name, AccessGroup.name)).all()
     return [{"group_id": g.id, "group_name": g.name, "application": a.name,
+             "application_id": a.id,
              "risk_level": g.risk_level, "description": g.description} for g, a in rows]
 
 

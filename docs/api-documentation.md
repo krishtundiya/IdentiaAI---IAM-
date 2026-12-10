@@ -122,3 +122,31 @@ Request statuses: `pending` (stage `manager` or `iam`), `approved`, `rejected`, 
 | `POST /rbac/employees/{id}/roles` `{role_id, reason}` | Analyst, Admin | assign a role (audited) |
 | `DELETE /rbac/employees/{id}/roles/{role_id}?reason=` | Analyst, Admin | remove a role (audited) |
 | `GET /rbac/excessive-access?high_risk_only=` | Analyst, Admin | organisation-wide unexplained access |
+
+## Access certification (Phase 10)
+
+| Method & path | Who | Notes |
+| :--- | :--- | :--- |
+| `GET /certifications` | any | staff: all campaigns; others: campaigns where they review items (counts are their own) |
+| `POST /certifications` | Analyst, Admin | `{name, description?, start_date?, due_date, scope_type: all\|department\|application\|privileged, scope_id?, reviewer_strategy: manager\|fixed, fallback_reviewer_user_id}` |
+| `GET /certifications/my-items` | any | open items assigned to me (pending or investigating) |
+| `GET /certifications/reviewers` | Analyst, Admin | users eligible to review (managers and IAM staff) |
+| `GET /certifications/{id}` | staff or reviewer | summary: counts per decision, `percent_complete`, overdue, revocation progress, reviewer progress (staff) |
+| `GET /certifications/{id}/items?decision=open\|pending\|investigate\|retain\|revoke&mine=` | staff or reviewer | reviewers only see their own items; each item has basis, SoD rules it contributes to, removal request status, `can_decide` |
+| `POST /certifications/{id}/items/{item_id}/decision` | assigned reviewer only | `{decision: retain\|revoke\|investigate, comments}`; comment required for revoke/investigate; retain/revoke are final |
+| `POST /certifications/{id}/items/{item_id}/reassign` | Analyst, Admin | `{reviewer_user_id, reason}`; never to the subject |
+| `POST /certifications/{id}/remediate` | Analyst, Admin | provisions the removal requests raised by revoke decisions; returns outcome counts |
+| `POST /certifications/{id}/cancel` `{reason}` | Analyst, Admin | active campaigns only |
+| `GET /certifications/{id}/export` | Analyst, Admin | CSV with a summary line; free text is formula-neutralised |
+
+## Segregation of duties (Phase 10)
+
+| Method & path | Who | Notes |
+| :--- | :--- | :--- |
+| `GET /sod/rules` | Analyst, Admin | rules with entitlement names and open conflict counts |
+| `GET /sod/entitlements` | Analyst, Admin | entitlements and the groups that grant them |
+| `POST /sod/rules` | Admin | `{name, entitlement_a_id, entitlement_b_id, severity, description?, remediation?}`; distinct entitlements; one rule per pair (either order) |
+| `PATCH /sod/rules/{id}` | Admin | `{severity?, description?, remediation?, is_active?}` |
+| `POST /sod/scan` | Analyst, Admin | synchronise stored conflicts with current access |
+| `GET /sod/conflicts?status=unresolved\|open\|investigating\|risk_accepted\|resolved&rule_id=&employee_id=&severity=` | Analyst, Admin | synchronises first; returns a disclaimer and conflicts with rule, severity, identity, granting groups, explanation and remediation |
+| `POST /sod/conflicts/{id}/status` | Analyst, Admin | `{status: open\|investigating\|risk_accepted, note}`; `risk_accepted` is Admin only |

@@ -28,6 +28,7 @@ from app.models import (
     DepartmentRole,
     Employee,
     EmployeeGroup,
+    EmployeeRole,
     Entitlement,
     GroupEntitlement,
     KnowledgeChunk,
@@ -38,6 +39,7 @@ from app.models import (
     Role,
     RoleGroup,
     SignInEvent,
+    SodConflict,
     SodRule,
     Ticket,
     TicketAIFeedback,
@@ -252,31 +254,32 @@ def seed_database(db: Session) -> dict[str, int]:
     db.add_all(groups)
     db.flush()
 
-    # 6. Entitlements (12) & GroupEntitlements
-    entitlement_names = [
-        ("ent:directory:read", "low"),
-        ("ent:directory:write", "high"),
-        ("ent:finance:create_vendor", "medium"),
-        ("ent:finance:approve_payment", "high"),
-        ("ent:hr:view_profile", "low"),
-        ("ent:hr:edit_payroll", "high"),
-        ("ent:clinical:read_chart", "medium"),
-        ("ent:clinical:export_data", "high"),
-        ("ent:cloud:read_resources", "low"),
-        ("ent:cloud:admin_iam", "high"),
-        ("ent:code:push_main", "medium"),
-        ("ent:code:bypass_review", "high"),
-    ]
-    entitlements = [
-        Entitlement(name=n, description=f"Synthetic entitlement {n}", risk_level=r)
-        for n, r in entitlement_names
-    ]
-    db.add_all(entitlements)
+    # 6. Entitlements (16) & GroupEntitlements: one per group, matching its application.
+    entitlement_specs = {
+        "IdentiaCore Directory": (("ent:directory:read", "low"), ("ent:directory:write", "high")),
+        "PulseHR": (("ent:hr:view_profile", "low"), ("ent:hr:edit_payroll", "high")),
+        "LedgerFlow": (("ent:finance:payment_create", "medium"),
+                       ("ent:finance:payment_approve", "high")),
+        "CareChart Sim": (("ent:clinical:read_chart", "medium"),
+                          ("ent:clinical:export_data", "high")),
+        "CloudVault": (("ent:cloud:read_resources", "low"), ("ent:cloud:admin_iam", "high")),
+        "ServiceBridge": (("ent:itsm:submit_request", "low"), ("ent:itsm:approve_change", "high")),
+        "CodeForge": (("ent:code:push_main", "medium"), ("ent:code:bypass_review", "high")),
+        "DataPulse BI": (("ent:bi:view_reports", "low"), ("ent:bi:export_all", "high")),
+    }
+    entitlements: list[Entitlement] = []
+    ent_by_name: dict[str, Entitlement] = {}
+    for i, app in enumerate(applications):
+        for grp, (name, risk) in zip((groups[i * 2], groups[i * 2 + 1]),
+                                     entitlement_specs[app.name], strict=True):
+            ent = Entitlement(name=name, description=f"Synthetic entitlement {name}",
+                              risk_level=risk)
+            db.add(ent)
+            db.flush()
+            db.add(GroupEntitlement(group_id=grp.id, entitlement_id=ent.id))
+            entitlements.append(ent)
+            ent_by_name[name] = ent
     db.flush()
-
-    for idx, grp in enumerate(groups):
-        ent = entitlements[idx % len(entitlements)]
-        db.add(GroupEntitlement(group_id=grp.id, entitlement_id=ent.id))
 
     # 7. Normalized EmployeeGroup memberships
     memberships: list[EmployeeGroup] = []
@@ -320,6 +323,23 @@ def seed_database(db: Session) -> dict[str, int]:
         for gid in department_groups(db, emp.department_id):
             if (emp.id, gid) not in held:
                 db.add(EmployeeGroup(employee_id=emp.id, group_id=gid, status="active"))
+    db.flush()
+    # A few deliberate segregation-of-duties findings (admin groups held next to the
+    # department's standard access), for certification and SoD detection demos.
+    linked = {u.employee_id for u in users if u.employee_id} | {h.id for h in dept_heads}
+    admin_of = {app.name: groups[i * 2 + 1] for i, app in enumerate(applications)}
+
+    def _pick(dept_name: str, n: int) -> list[Employee]:
+        return [e for e in employees if e.department_id == dept_by_name[dept_name].id
+                and e.employment_status == "active" and e.id not in linked][:n]
+
+    for emp in _pick("Finance", 3):
+        db.add(EmployeeGroup(employee_id=emp.id, group_id=admin_of["LedgerFlow"].id))
+    for emp in _pick("Engineering", 2):
+        db.add(EmployeeGroup(employee_id=emp.id, group_id=admin_of["CodeForge"].id))
+    for emp in _pick("Human Resources", 1):
+        db.add(EmployeeGroup(employee_id=emp.id, group_id=admin_of["PulseHR"].id))
+        db.add(EmployeeGroup(employee_id=emp.id, group_id=admin_of["LedgerFlow"].id))
     db.flush()
 
     # 8. Access Requests & Approvals
@@ -455,38 +475,37 @@ def seed_database(db: Session) -> dict[str, int]:
             )
         )
 
-    # 11. Access Review Campaign & Items
-    campaign = AccessReviewCampaign(
-        name="Q4 Synthetic Privileged Access Review",
-        status="active",
-        start_date=date(2026, 12, 1),
-        due_date=date(2026, 12, 31),
-    )
-    db.add(campaign)
-    db.flush()
-    db.add(
-        AccessReviewItem(
-            campaign_id=campaign.id,
-            employee_group_id=memberships[0].id,
-            reviewer_user_id=users[2].id,
-            decision="pending",
-        )
-    )
+    # 11. Access review campaigns are created through the certification service (section 17).
 
-    # 12. SoD Rules
+    # 12. SoD Rules (demonstrative policies, not a compliance determination)
     db.add_all(
         [
             SodRule(
-                name="Vendor Creation vs Payment Approval",
-                entitlement_a_id=entitlements[2].id,
-                entitlement_b_id=entitlements[3].id,
+                name="Payment Creation vs Payment Approval",
+                entitlement_a_id=ent_by_name["ent:finance:payment_create"].id,
+                entitlement_b_id=ent_by_name["ent:finance:payment_approve"].id,
                 severity="critical",
+                description="The same person should not both create and approve payments.",
+                remediation="Remove LedgerFlow - Administrator unless the person is a "
+                            "designated payment approver; approvers should not create payments.",
+                created_by_user_id=users[0].id,
             ),
             SodRule(
                 name="Code Push vs Review Bypass",
-                entitlement_a_id=entitlements[10].id,
-                entitlement_b_id=entitlements[11].id,
+                entitlement_a_id=ent_by_name["ent:code:push_main"].id,
+                entitlement_b_id=ent_by_name["ent:code:bypass_review"].id,
                 severity="high",
+                description="Developers who push code should not be able to skip code review.",
+                created_by_user_id=users[0].id,
+            ),
+            SodRule(
+                name="Payroll Editing vs Payment Approval",
+                entitlement_a_id=ent_by_name["ent:hr:edit_payroll"].id,
+                entitlement_b_id=ent_by_name["ent:finance:payment_approve"].id,
+                severity="high",
+                description="Changing payroll and approving payments together allows "
+                            "unreviewed payouts.",
+                created_by_user_id=users[0].id,
             ),
         ]
     )
@@ -576,6 +595,45 @@ def seed_database(db: Session) -> dict[str, int]:
                                           reason="Contract ended"), None)
     care.connector_status = "online"
     db.commit()
+
+    # 17. Governance: SoD detection and two certification campaigns run through the real
+    # services (one in progress, one completed with its revocation provisioned).
+    from app.schemas.governance import CampaignCreate
+    from app.services import certification_service as cert
+    from app.services import sod_service
+
+    sod_service.scan(db, analyst)
+    first = db.scalar(select(SodConflict).order_by(SodConflict.id))
+    sod_service.set_status(db, analyst, first.id, "investigating",
+                           "Asked the Finance head whether this person approves payments.")
+
+    by_id = {u.id: u for u in db.scalars(select(AppUser))}
+    q4 = cert.create_campaign(db, analyst, CampaignCreate(
+        name="Q4 2026 Privileged Access Review", start_date=date(2026, 12, 1),
+        due_date=date(2026, 12, 31), scope_type="privileged",
+        description="Quarterly review of high-risk (administrator) access.",
+        fallback_reviewer_user_id=analyst.id))
+    rows = cert.item_rows(db, analyst, q4)
+    payment = [r for r in rows if "Payment Creation vs Payment Approval" in r["sod_rules"]]
+    codeforge = [r for r in rows if r["application"] == "CodeForge"]
+    plan = [(payment[0], "revoke", "Not a designated payment approver (SoD conflict)."),
+            (payment[1], "investigate", "Checking with Finance whether approval is needed."),
+            (codeforge[0], "retain", "Release manager; needs admin for hotfixes.")]
+    for row, decision, comment in plan:
+        cert.decide(db, by_id[row["reviewer_user_id"]], q4, row["id"], decision, comment)
+
+    care_review = cert.create_campaign(db, analyst, CampaignCreate(
+        name="Q4 2026 CareChart Sim Access Review", start_date=date(2026, 11, 1),
+        due_date=date(2026, 11, 30), scope_type="application", scope_id=care.id,
+        reviewer_strategy="fixed", description="Application owner review of clinical access.",
+        fallback_reviewer_user_id=users[0].id))
+    for r in cert.item_rows(db, users[0], care_review):
+        if r["employment_status"] != "active":
+            cert.decide(db, users[0], care_review, r["id"], "revoke",
+                        f"Identity is {r['employment_status']}; access should have been removed.")
+        else:
+            cert.decide(db, users[0], care_review, r["id"], "retain", None)
+    cert.remediate(db, analyst, care_review)
     return {"status": 1, "employees": db.query(Employee).count()}
 
 
@@ -588,6 +646,7 @@ def reset_database(db: Session) -> None:
         SignInEvent,
         KnowledgeChunk,
         KnowledgeDocument,
+        SodConflict,
         SodRule,
         AccessReviewItem,
         AccessReviewCampaign,
@@ -603,6 +662,7 @@ def reset_database(db: Session) -> None:
         EmployeeGroup,
         GroupEntitlement,
         Entitlement,
+        EmployeeRole,
         DepartmentRole,
         RoleGroup,
         Role,

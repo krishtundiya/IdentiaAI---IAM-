@@ -129,3 +129,19 @@ This document records key technical decisions and explains *why* they were made 
 ## ADR-032: Effective access explains every membership
 - **Decision:** Expected access = groups of the department's roles + groups of roles assigned to the identity. Each actual membership gets one basis: `role`, `approved_request` (a fulfilled grant request) or `unexplained`. Unexplained memberships, and any access held by a non-active identity, are reported as excessive. Assigning a role changes expected access only; it does not grant anything.
 - **Why:** Gives reviewers (and Phase 10 certification) a deterministic answer to "why does this person have this access?".
+
+## ADR-033: Campaign scope and reviewers are fixed at creation
+- **Decision:** Creating a campaign snapshots every active membership in scope as a review item (subject, group and the access basis at that time) and assigns one reviewer per item: the subject's line manager when they have a login, otherwise the fallback reviewer (or the fallback for everything with the "fixed" strategy). A reviewer is never the subject. Later access changes don't alter the campaign.
+- **Why:** Certification evidence must show exactly what was reviewed, by whom, at a point in time.
+
+## ADR-034: Revoke decisions use the access-request removal path
+- **Decision:** A revoke decision raises a revoke access request that is already approved by the reviewer's decision. Removal happens only when IAM staff provision it (individually or for the whole campaign), with the same policy checks and connector handling as any request.
+- **Why:** One controlled, audited way to change access; certification can't bypass provisioning checks, and failures are visible and retryable.
+
+## ADR-035: Investigate is an open state; completion counts final decisions only
+- **Decision:** `investigate` keeps the item open (it must end as retain or revoke). Completion = (retain + revoke) / total; the campaign becomes `completed` automatically when no pending or investigating items remain.
+- **Why:** "Under investigation" isn't a certification outcome; counting it as done would overstate progress.
+
+## ADR-036: SoD conflicts are detected from live data and stored for triage
+- **Decision:** Detection joins active memberships to group entitlements and matches active two-entitlement rules (the pair may come from one or two groups). Results are synchronised into `sod_conflicts` (on every conflicts listing and on scan) so status and notes persist; conflicts resolve automatically when access changes and reopen if detected again. Only a System Administrator may accept risk.
+- **Why:** Findings must always reflect actual access, while investigation history must survive between scans. Rules are demonstrative and are not presented as a compliance determination.

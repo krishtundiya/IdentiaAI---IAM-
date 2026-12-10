@@ -41,7 +41,12 @@ const navItems: NavItem[] = [
     requires: "directory:manage",
   },
   { to: "/requests", label: "Access Requests", icon: <CheckSquare className="h-4 w-4" /> },
-  { to: "/governance", label: "Access Governance", icon: <ShieldAlert className="h-4 w-4" /> },
+  {
+    to: "/governance",
+    label: "Access Governance",
+    icon: <ShieldAlert className="h-4 w-4" />,
+    requires: "certification:review",
+  },
   { to: "/knowledge", label: "Knowledge Assistant", icon: <FolderKanban className="h-4 w-4" /> },
   { to: "/analytics", label: "Security Analytics", icon: <Activity className="h-4 w-4" /> },
   { to: "/audit", label: "Audit & Reports", icon: <FileText className="h-4 w-4" /> },

@@ -11,6 +11,8 @@ import { IdentityDetailPage } from "./pages/identities/IdentityDetailPage";
 import { IdentityFormPage } from "./pages/identities/IdentityFormPage";
 import { IdentityListPage } from "./pages/identities/IdentityListPage";
 import { KnowledgePage } from "./pages/knowledge/KnowledgePage";
+import { CampaignDetailPage } from "./pages/governance/CampaignDetailPage";
+import { GovernancePage } from "./pages/governance/GovernancePage";
 import { LoginPage } from "./pages/LoginPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { AccessRequestDetailPage } from "./pages/requests/AccessRequestDetailPage";
@@ -110,7 +112,19 @@ export function AppRoutes() {
               <Route path="/requests/:id" element={<AccessRequestDetailPage />} />
               <Route
                 path="/governance"
-                element={<PlaceholderPage title="Access Governance" phase="Phase 10" />}
+                element={
+                  <RequirePermission permission="certification:review">
+                    <GovernancePage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/governance/campaigns/:id"
+                element={
+                  <RequirePermission permission="certification:review">
+                    <CampaignDetailPage />
+                  </RequirePermission>
+                }
               />
               <Route path="/knowledge" element={<KnowledgePage />} />
               <Route

@@ -8,6 +8,7 @@ from app.api import (
     dashboard,
     directory,
     employees,
+    governance,
     knowledge,
     rbac,
     tickets,
@@ -40,6 +41,6 @@ app.include_router(health_router, prefix=settings.api_v1_prefix)
 for _router in (
     auth.router, employees.router, access_requests.router, admin.router, dashboard.router,
     directory.router, tickets.router, knowledge.router, workflows.router,
-    rbac.router,
+    rbac.router, governance.router,
 ):
     app.include_router(_router, prefix=settings.api_v1_prefix)

@@ -161,7 +161,7 @@ def sod_conflicts(db: Session, held_groups: set[int], new_group: int) -> list[st
     held = _entitlement_ids(db, held_groups - {new_group})
     after = held | new
     out = []
-    for rule in db.scalars(select(SodRule).order_by(SodRule.name)):
+    for rule in db.scalars(select(SodRule).where(SodRule.is_active.is_(True)).order_by(SodRule.name)):
         pair = {rule.entitlement_a_id, rule.entitlement_b_id}
         if pair <= after and not pair <= held:
             out.append(rule.name)

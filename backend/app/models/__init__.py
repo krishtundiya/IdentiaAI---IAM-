@@ -15,6 +15,7 @@ from app.models.governance import (
     AccessReviewCampaign,
     AccessReviewItem,
     AuditLog,
+    SodConflict,
     SodRule,
 )
 from app.models.identity import (
@@ -55,6 +56,7 @@ __all__ = [
     "Application",
     "Approval",
     "AuditLog",
+    "SodConflict",
     "Department",
     "Employee",
     "EmployeeGroup",

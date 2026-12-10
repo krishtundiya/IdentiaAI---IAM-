@@ -28,6 +28,9 @@ Policy lives in `backend/app/core/permissions.py`.
 | Provision approved requests | | | ✅ | ✅ |
 | Assign / remove roles | | | ✅ | ✅ |
 | Excessive-access report | | | ✅ | ✅ |
+| Run certification campaigns, view SoD conflicts | | | ✅ | ✅ |
+| Decide certification items | | assigned items | assigned items | assigned items |
+| Create / change SoD rules, accept SoD risk | | | | ✅ |
 | Manage policies (defined; endpoints later) | | | | ✅ |
 | View audit logs | | | | ✅ |
 | List application users | | | | ✅ |
@@ -76,6 +79,13 @@ Policy lives in `backend/app/core/permissions.py`.
 - Approval never changes access. Provisioning is a separate IAM action that re-checks policy first (identity active, account enabled, no new SoD conflict); blocked requests change nothing.
 - Pending, rejected and cancelled requests can never be provisioned; requests owned by a JML workflow can only be provisioned by that workflow.
 - Request creation, every decision (and denied attempt), cancellation, provisioning outcome and role change is audited.
+
+## Governance safety (Phase 10)
+- Only the assigned reviewer can decide a certification item; nobody is ever assigned, or reassigned, their own access. Denied attempts are audited.
+- Revoke decisions don't change access directly: they raise an approved removal request that goes through policy-checked provisioning.
+- SoD findings come from actual memberships and group entitlements. Rules are demonstrative policies in a simulator, not a compliance determination; the UI and API say so.
+- Accepting SoD risk is restricted to System Administrators; every status change records who, when and why.
+- CSV exports prefix cells that start with `=`, `+`, `-`, `@` to prevent formula injection in spreadsheets.
 
 ## Dev-only admin bootstrap
 ```powershell

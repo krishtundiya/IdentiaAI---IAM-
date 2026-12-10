@@ -18,7 +18,7 @@
 - [x] **Phase 7 — SOP knowledge base & RAG assistant** *(awaiting owner verification)*
 - [x] **Phase 8 — JML workflow & provisioning simulation** *(awaiting owner verification)*
 - [x] **Phase 9 — Access requests, RBAC & approval management** *(awaiting owner verification)*
-- [ ] **Phase 10 — Access certification & SoD conflict detection**
+- [x] **Phase 10 — Access certification & SoD conflict detection** *(awaiting owner verification)*
 - [ ] **Phase 11 — Security analytics & risk scoring**
 - [ ] **Phase 12 — Audit, reports & exports**
 - [ ] **Phase 13 — Integration testing, security review & hardening**
@@ -139,5 +139,20 @@
   - Seed: manager logins for every department head (same demo password as `manager@`) so two-stage approvals can be demonstrated end to end.
   - UI: Access Requests page (My requests / Awaiting my approval / All requests / Roles / Excessive access, new-request form with a privileged-access notice), request detail (stage timeline, approve/reject with comment, cancel, provision/retry, policy checks), and an Effective access tab on the identity page. JML Workflows is now hidden from roles that can't use it.
 - **Evidence:** backend `pytest` — 192 passed; `ruff` clean; migration up/down/up + `alembic check` clean. Frontend `vitest` — 34 passed; `tsc` clean; `vite build` OK.
+- **Not yet tested:** manual browser click-through (please verify).
+- **Upgrading an existing local DB:** `python -m alembic upgrade head`, then `python -m app.seed.seed_data --reset --yes`.
+
+### Phase 10 — Access certification & SoD conflict detection
+- **Status:** Testing (implemented; pending owner verification)
+- **Branch:** `phase-10-certification-sod` (built on `phase-9-access-requests-rbac`)
+- **Completed:**
+  - Schema (migration `f5c1a8d9e342`): campaigns gain description, scope (all / department / application / privileged), reviewer strategy, fallback reviewer, creator and timestamps; review items gain subject and group snapshot, access basis, comments, decided-by and the linked removal request; SoD rules gain description, remediation, active flag and creator; new `sod_conflicts` table for investigation status.
+  - Certification campaigns: scope is fixed at creation (one item per active membership); each item goes to the subject's line manager or a fallback/fixed reviewer, never to the subject. Decisions: retain, revoke, investigate (not final). Revoke and investigate need a comment. Only the assigned reviewer decides; denied attempts are audited. Completion = (retain + revoke) / total; the campaign completes automatically. Staff can reassign, cancel and export CSV (formula-safe).
+  - Revoke decisions raise an approved revoke access request; IAM staff remove the access through the Phase 9 policy-checked provisioning (per request or "remove revoked access" for the whole campaign).
+  - SoD: admin-managed two-entitlement rules with severity, description and remediation; detection from actual active memberships → group entitlements; stored conflicts with status (open / investigating / risk accepted by an admin / resolved automatically when access changes, reopened if detected again) and full audit history. Every result shows the rule, severity, the identity, which groups grant each entitlement, an explanation and a recommended remediation, plus a disclaimer that rules are demonstrative.
+  - Inactive SoD rules no longer affect access-request policy checks or effective-access results.
+  - Seed: entitlements now match their group (one per group, e.g. LedgerFlow Standard = `ent:finance:payment_create`, LedgerFlow Administrator = `ent:finance:payment_approve`), three demonstrative SoD rules, five deliberate conflicts, a privileged-access campaign in progress and a completed CareChart campaign whose revocations were provisioned.
+  - UI: Access Governance page (My reviews, Campaigns with new-campaign form, SoD conflicts with triage, SoD rules with admin rule builder) and campaign detail (progress, reviewer progress, filters, decisions, export, remove revoked access, cancel). Hidden from employees.
+- **Evidence:** backend `pytest` — 209 passed; `ruff` clean; migration up/down/up + `alembic check` clean. Frontend `vitest` — 39 passed; `tsc` clean; `vite build` OK.
 - **Not yet tested:** manual browser click-through (please verify).
 - **Upgrading an existing local DB:** `python -m alembic upgrade head`, then `python -m app.seed.seed_data --reset --yes`.

@@ -528,6 +528,7 @@ export interface CatalogGroup {
   group_id: number;
   group_name: string;
   application: string;
+  application_id: number;
   risk_level: string;
   description: string | null;
 }
@@ -565,4 +566,145 @@ export interface ExcessiveAccessRow extends GroupRef {
   department: string | null;
   employment_status: string;
   reason: string;
+}
+
+// --- Access governance (Phase 10) -----------------------------------------------------
+export type ReviewDecision = "pending" | "retain" | "revoke" | "investigate";
+
+export interface CampaignSummary {
+  id: number;
+  name: string;
+  description: string | null;
+  status: "active" | "completed" | "cancelled";
+  start_date: string;
+  due_date: string;
+  scope_type: "all" | "department" | "application" | "privileged";
+  scope_id: number | null;
+  scope_label: string;
+  reviewer_strategy: "manager" | "fixed";
+  created_by_name: string | null;
+  created_at: string | null;
+  completed_at: string | null;
+  overdue: boolean;
+  total: number;
+  pending: number;
+  investigate: number;
+  retain: number;
+  revoke: number;
+  completed: number;
+  percent_complete: number;
+  revocations: { fulfilled: number; awaiting_provisioning: number; policy_blocked: number };
+}
+
+export interface CampaignDetail extends CampaignSummary {
+  reviewers: { reviewer_user_id: number; reviewer_name: string; total: number; completed: number }[];
+  can_manage: boolean;
+}
+
+export interface CampaignInput {
+  name: string;
+  description?: string;
+  start_date?: string;
+  due_date: string;
+  scope_type: CampaignSummary["scope_type"];
+  scope_id?: number;
+  reviewer_strategy: "manager" | "fixed";
+  fallback_reviewer_user_id: number;
+}
+
+export interface ReviewItem {
+  id: number;
+  campaign_id: number;
+  employee_id: number;
+  employee_name: string;
+  employee_number: string;
+  department: string | null;
+  employment_status: string;
+  group_id: number;
+  group_name: string;
+  application: string;
+  risk_level: string;
+  basis: "role" | "approved_request" | "unexplained" | null;
+  reviewer_user_id: number;
+  reviewer_name: string | null;
+  decision: ReviewDecision;
+  comments: string | null;
+  decided_at: string | null;
+  decided_by_name: string | null;
+  access_request_id: number | null;
+  remediation_status: string | null;
+  sod_rules: string[];
+  can_decide: boolean;
+}
+
+export interface MyReviewItem extends ReviewItem {
+  campaign_name: string;
+  due_date: string;
+}
+
+export interface Reviewer {
+  id: number;
+  full_name: string;
+  role: string;
+}
+
+export interface SodRule {
+  id: number;
+  name: string;
+  description: string | null;
+  severity: "low" | "medium" | "high" | "critical";
+  remediation: string | null;
+  is_active: boolean;
+  entitlement_a_id: number;
+  entitlement_b_id: number;
+  entitlement_a: string;
+  entitlement_b: string;
+  open_conflicts: number;
+}
+
+export interface SodRuleInput {
+  name: string;
+  entitlement_a_id: number;
+  entitlement_b_id: number;
+  severity: SodRule["severity"];
+  description?: string;
+  remediation?: string;
+}
+
+export interface EntitlementInfo {
+  id: number;
+  name: string;
+  risk_level: string;
+  description: string | null;
+  groups: string[];
+}
+
+export interface GroupVia {
+  group_id: number;
+  group_name: string;
+  application: string;
+}
+
+export interface SodConflict {
+  id: number;
+  status: "open" | "investigating" | "risk_accepted" | "resolved";
+  status_note: string | null;
+  detected_at: string;
+  last_seen_at: string | null;
+  resolved_at: string | null;
+  updated_by_name: string | null;
+  rule_id: number;
+  rule_name: string;
+  severity: string;
+  entitlement_a: string;
+  entitlement_b: string;
+  employee_id: number;
+  employee_name: string;
+  employee_number: string;
+  department: string | null;
+  employment_status: string;
+  via_a: GroupVia[];
+  via_b: GroupVia[];
+  explanation: string;
+  remediation: string;
 }

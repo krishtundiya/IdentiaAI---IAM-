@@ -121,6 +121,14 @@ const BADGE_STYLES: Record<string, string> = {
   cancelled: "bg-slate-100 text-slate-700 ring-slate-500/20",
   skipped: "bg-slate-100 text-slate-700 ring-slate-500/20",
   fulfilled: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+  retain: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+  revoke: "bg-rose-50 text-rose-700 ring-rose-600/20",
+  investigate: "bg-amber-50 text-amber-800 ring-amber-600/20",
+  investigating: "bg-amber-50 text-amber-800 ring-amber-600/20",
+  risk_accepted: "bg-slate-100 text-slate-700 ring-slate-500/20",
+  overdue: "bg-rose-50 text-rose-700 ring-rose-600/20",
+  provisioning_failed: "bg-rose-50 text-rose-700 ring-rose-600/20",
+  policy_blocked: "bg-rose-50 text-rose-700 ring-rose-600/20",
 };
 
 /** Status labels always show text, never colour alone. */

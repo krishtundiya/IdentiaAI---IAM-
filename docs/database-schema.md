@@ -63,9 +63,10 @@ erDiagram
 | `ticket_ai_feedback` | Analyst decision on one AI result | `id`, `ai_result_id` (unique), `analyst_user_id`, `decision`, `edited_fields_json`, `notes`, `applied_to_ticket` |
 | `workflows` | JML / provisioning workflows | `id`, `employee_id`, `workflow_type`, `status`, `initiated_by`, `reason`, `params_json`, `report_json`, `idempotency_key` (unique), `updated_at`, `completed_at` |
 | `workflow_steps` | Ordered workflow actions | `id`, `workflow_id`, `step_name`, `step_order`, `step_type`, `status`, `group_id`, `access_request_id`, `attempts`, `error_message`, `result_json`, `started_at`, `completed_at` |
-| `access_review_campaigns` | Certification campaigns | `id`, `name`, `status`, `start_date`, `due_date` |
-| `access_review_items` | Individual certification decisions | `id`, `campaign_id`, `employee_group_id`, `reviewer_user_id`, `decision` |
-| `sod_rules` | Conflicting entitlement combinations | `id`, `name`, `entitlement_a_id`, `entitlement_b_id`, `severity` |
+| `access_review_campaigns` | Certification campaigns | `id`, `name`, `description`, `status` (`active`/`completed`/`cancelled`), `start_date`, `due_date`, `scope_type`, `scope_id`, `reviewer_strategy`, `fallback_reviewer_user_id`, `created_by_user_id`, `created_at`, `completed_at` |
+| `access_review_items` | One membership to certify | `id`, `campaign_id`, `employee_group_id`, `employee_id`, `group_id`, `basis`, `reviewer_user_id`, `decision` (`pending`/`retain`/`revoke`/`investigate`), `comments`, `decided_by_user_id`, `decided_at`, `access_request_id` |
+| `sod_rules` | Conflicting entitlement pairs (demonstrative) | `id`, `name`, `entitlement_a_id`, `entitlement_b_id`, `severity`, `description`, `remediation`, `is_active`, `created_by_user_id`, `created_at` |
+| `sod_conflicts` | Detected conflicts and their triage | `id`, `rule_id`, `employee_id` (unique pair), `status` (`open`/`investigating`/`risk_accepted`/`resolved`), `status_note`, `detected_at`, `last_seen_at`, `resolved_at`, `updated_by_user_id`, `updated_at` |
 | `audit_logs` | Immutable trail of sensitive actions | `id`, `actor_user_id`, `action`, `target_type`, `target_id`, `details_json`, `created_at` |
 | `knowledge_documents` | Fictional IAM SOP documents (seeded or uploaded) | `id`, `title`, `category`, `description`, `audience` (`all`/`staff`), `source_type`, `file_type`, `original_filename`, `storage_name`, `file_size`, `sha256` (unique), `page_count`, `uploaded_by_user_id`, `created_at` |
 | `knowledge_chunks` | Chunked SOP text for retrieval | `id`, `document_id`, `chunk_index`, `content`, `page_number` (PDF), `section` (heading) |

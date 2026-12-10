@@ -35,6 +35,9 @@ class Permission(StrEnum):
     # Access requests: everyone may request (within scope); IAM staff run provisioning.
     REQUEST_SUBMIT = "request:submit"
     REQUEST_FULFIL = "request:fulfil"
+    # Governance: IAM staff run certification campaigns and SoD investigations. Reviewing an
+    # item needs no permission, only an assignment. SoD rules use POLICY_MANAGE (admin).
+    CERTIFICATION_MANAGE = "certification:manage"
 
 
 _EMPLOYEE = {
@@ -57,6 +60,7 @@ _ANALYST = _EMPLOYEE | {
     Permission.KNOWLEDGE_READ_INTERNAL,
     Permission.WORKFLOW_MANAGE,
     Permission.REQUEST_FULFIL,
+    Permission.CERTIFICATION_MANAGE,
 }
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {

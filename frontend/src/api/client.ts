@@ -1,4 +1,14 @@
 import type {
+  CampaignDetail,
+  CampaignInput,
+  CampaignSummary,
+  EntitlementInfo,
+  MyReviewItem,
+  Reviewer,
+  ReviewItem,
+  SodConflict,
+  SodRule,
+  SodRuleInput,
   AccessRequestDetail,
   AccessRequestInput,
   AccessRequestSummary,
@@ -98,6 +108,23 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new ApiError(response.status, message);
   }
   return body as T;
+}
+
+/** Authenticated file download (e.g. CSV exports). */
+async function download(path: string, filename: string): Promise<void> {
+  const headers = new Headers();
+  if (authToken) headers.set("Authorization", `Bearer ${authToken}`);
+  const response = await fetch(`${API_BASE_URL}${path}`, { headers });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new ApiError(response.status, body?.message ?? `Download failed (${response.status})`);
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 const post = <T>(path: string, data?: unknown) =>
@@ -257,6 +284,30 @@ export const api = {
     }),
   excessiveAccess: (highRiskOnly: boolean) =>
     request<ExcessiveAccessRow[]>(`/rbac/excessive-access${query({ high_risk_only: String(highRiskOnly) })}`),
+
+  // --- Access governance ----------------------------------------------------------------
+  campaigns: () => request<CampaignSummary[]>("/certifications"),
+  campaign: (id: number) => request<CampaignDetail>(`/certifications/${id}`),
+  createCampaign: (data: CampaignInput) => post<CampaignDetail>("/certifications", data),
+  campaignItems: (id: number, params: { decision?: string; mine?: boolean } = {}) =>
+    request<ReviewItem[]>(`/certifications/${id}/items${query(params)}`),
+  myReviewItems: () => request<MyReviewItem[]>("/certifications/my-items"),
+  reviewers: () => request<Reviewer[]>("/certifications/reviewers"),
+  decideReviewItem: (campaignId: number, itemId: number, decision: string, comments: string) =>
+    post<ReviewItem>(`/certifications/${campaignId}/items/${itemId}/decision`, { decision, comments }),
+  remediateCampaign: (id: number) => post<Record<string, number>>(`/certifications/${id}/remediate`),
+  cancelCampaign: (id: number, reason: string) =>
+    post<CampaignDetail>(`/certifications/${id}/cancel`, { reason }),
+  exportCampaign: (id: number) => download(`/certifications/${id}/export`, `certification-${id}.csv`),
+  sodRules: () => request<SodRule[]>("/sod/rules"),
+  sodEntitlements: () => request<EntitlementInfo[]>("/sod/entitlements"),
+  createSodRule: (data: SodRuleInput) => post<SodRule>("/sod/rules", data),
+  updateSodRule: (id: number, data: Partial<Pick<SodRule, "is_active" | "severity" | "description" | "remediation">>) =>
+    request<SodRule>(`/sod/rules/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  sodConflicts: (params: { status?: string; rule_id?: number } = {}) =>
+    request<{ disclaimer: string; items: SodConflict[] }>(`/sod/conflicts${query(params)}`),
+  setSodConflictStatus: (id: number, status: string, note: string) =>
+    post<SodConflict>(`/sod/conflicts/${id}/status`, { status, note }),
 };
 
 /** Kept for backwards compatibility with the Phase 1 health check. */

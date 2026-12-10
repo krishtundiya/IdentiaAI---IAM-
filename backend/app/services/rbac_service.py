@@ -134,6 +134,28 @@ def _requested(db: Session, employee_id: int) -> set[int]:
         AccessRequest.status == "fulfilled")))
 
 
+def membership_basis(db: Session, employees: list[Employee]) -> dict[tuple[int, int], str]:
+    """(employee_id, group_id) -> basis for every active membership of the given identities."""
+    role_names = dict(db.execute(select(Role.id, Role.name)).all())
+    role_groups = _role_groups(db)
+    ids = {e.id for e in employees}
+    held: dict[int, set[int]] = {}
+    for eid, gid in db.execute(select(EmployeeGroup.employee_id, EmployeeGroup.group_id).where(
+            EmployeeGroup.status == "active", EmployeeGroup.employee_id.in_(ids or {0}))):
+        held.setdefault(eid, set()).add(gid)
+    out = {}
+    for emp in employees:
+        if emp.id not in held:
+            continue
+        expected = set(_expected(db, emp, role_groups, role_names))
+        requested = _requested(db, emp.id)
+        active = emp.employment_status == "active"
+        for gid in held[emp.id]:
+            out[(emp.id, gid)] = ("unexplained" if not active else "role" if gid in expected
+                                  else "approved_request" if gid in requested else "unexplained")
+    return out
+
+
 def effective_access(db: Session, emp: Employee) -> dict:
     info, ents = _group_info(db), _group_entitlements(db)
     role_names = dict(db.execute(select(Role.id, Role.name)).all())
@@ -162,7 +184,8 @@ def effective_access(db: Session, emp: Employee) -> dict:
     conflicts = [{"rule": r.name, "severity": r.severity,
                   "entitlements": [ent_names.get(r.entitlement_a_id),
                                    ent_names.get(r.entitlement_b_id)]}
-                 for r in db.scalars(select(SodRule).order_by(SodRule.name))
+                 for r in db.scalars(select(SodRule).where(SodRule.is_active.is_(True))
+                                     .order_by(SodRule.name))
                  if {r.entitlement_a_id, r.entitlement_b_id} <= held_ents]
     dept = db.get(Department, emp.department_id) if emp.department_id else None
     return {
