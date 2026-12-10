@@ -25,6 +25,7 @@ from app.models import (
     AppUser,
     AuditLog,
     Department,
+    DepartmentRole,
     Employee,
     EmployeeGroup,
     Entitlement,
@@ -34,6 +35,8 @@ from app.models import (
     OrganizationalUnit,
     RevokedToken,
     RiskEvent,
+    Role,
+    RoleGroup,
     SignInEvent,
     SodRule,
     Ticket,
@@ -277,6 +280,42 @@ def seed_database(db: Session) -> dict[str, int]:
     db.add_all(memberships)
     db.flush()
 
+    # 7b. Deterministic role mappings: department -> roles -> (low-risk) access groups.
+    std = {app.name: groups[i * 2] for i, app in enumerate(applications)}
+    role_specs = [
+        ("All Staff Baseline", "Directory and service desk access for everyone",
+         ["IdentiaCore Directory", "ServiceBridge"], [d.name for d in departments]),
+        ("Engineer", "Source control and cloud read access", ["CodeForge", "CloudVault"],
+         ["Engineering"]),
+        ("Security Analyst", "Cloud and BI read access", ["CloudVault", "DataPulse BI"],
+         ["Information Security"]),
+        ("Finance Analyst", "Ledger and BI access", ["LedgerFlow", "DataPulse BI"], ["Finance"]),
+        ("HR Specialist", "HR system access", ["PulseHR"], ["Human Resources"]),
+        ("Clinical Staff", "Clinical records portal access", ["CareChart Sim"],
+         ["Clinical Operations"]),
+        ("Support Agent", "Reporting access for support", ["DataPulse BI"], ["Customer Support"]),
+    ]
+    dept_by_name = {d.name: d for d in departments}
+    for name, desc, apps, dept_names in role_specs:
+        role = Role(name=name, description=desc)
+        db.add(role)
+        db.flush()
+        for app_name in apps:
+            db.add(RoleGroup(role_id=role.id, group_id=std[app_name].id))
+        for dept_name in dept_names:
+            db.add(DepartmentRole(department_id=dept_by_name[dept_name].id, role_id=role.id))
+    db.flush()
+    # Active identities hold their department's birthright access.
+    from app.services.role_mapping import department_groups
+    held = {(m.employee_id, m.group_id) for m in memberships}
+    for emp in employees:
+        if emp.employment_status != "active":
+            continue
+        for gid in department_groups(db, emp.department_id):
+            if (emp.id, gid) not in held:
+                db.add(EmployeeGroup(employee_id=emp.id, group_id=gid, status="active"))
+    db.flush()
+
     # 8. Access Requests & Approvals
     req1 = AccessRequest(
         employee_id=employees[10].id,
@@ -338,22 +377,6 @@ def seed_database(db: Session) -> dict[str, int]:
         )
     )
 
-    # 10. JML Workflows & Steps
-    wf1 = Workflow(
-        employee_id=employees[14].id,
-        workflow_type="joiner",
-        status="completed",
-        initiated_by=users[1].id,
-    )
-    db.add(wf1)
-    db.flush()
-    db.add_all(
-        [
-            WorkflowStep(workflow_id=wf1.id, step_name="Create AD Account", step_order=1, status="completed"),
-            WorkflowStep(workflow_id=wf1.id, step_name="Assign Birthright Groups", step_order=2, status="completed"),
-        ]
-    )
-
     # 10b. Additional synthetic tickets, workflows and risk events so dashboards have
     # a realistic spread of categories and statuses (deterministic via rng).
     ticket_categories = [
@@ -401,20 +424,6 @@ def seed_database(db: Session) -> dict[str, int]:
                 priority=rng.choice(["low", "medium", "high"]),
                 status=ticket_statuses[n % len(ticket_statuses)],
                 reported_by_user_id=users[1].id,
-            )
-        )
-    wf_specs = [
-        ("joiner", "completed"), ("joiner", "failed"), ("mover", "completed"),
-        ("mover", "in_progress"), ("leaver", "completed"), ("leaver", "failed"),
-        ("joiner", "pending"),
-    ]
-    for n, (wf_type, wf_status) in enumerate(wf_specs):
-        db.add(
-            Workflow(
-                employee_id=employees[40 + n].id,
-                workflow_type=wf_type,
-                status=wf_status,
-                initiated_by=users[1].id,
             )
         )
     risk_specs = [
@@ -516,7 +525,46 @@ def seed_database(db: Session) -> dict[str, int]:
     )
 
     db.commit()
-    return {"status": 1, "employees": len(employees)}
+
+    # 16. JML workflows, run through the real workflow engine so steps, audit events and
+    # reports are genuine. One leaver fails on an offline connector (retry it in the UI).
+    from app.schemas.workflow import JoinerIn, LeaverIn, MoverIn
+    from app.services import workflow_service as wf
+
+    analyst = users[1]
+    eng, fin = dept_by_name["Engineering"], dept_by_name["Finance"]
+    wf.start_joiner(db, analyst, JoinerIn(
+        employee_number="SYN-2001", name="Riley Chen", email="riley.chen.2001@identia.local",
+        job_title="Platform Engineer", department_id=eng.id, manager_id=dept_heads[0].id,
+        ad_username="syn_riley_2001", start_date=date(2027, 1, 4),
+        reason="New hire for the platform team"), None)
+    wf.start_joiner(db, analyst, JoinerIn(
+        employee_number="SYN-2002", name="Jordan Patel", email="jordan.patel.2002@identia.local",
+        job_title="Finance Systems Lead", department_id=fin.id, manager_id=dept_heads[2].id,
+        ad_username="syn_jordan_2002", start_date=date(2027, 1, 11),
+        reason="New hire; needs LedgerFlow administration",
+        additional_group_ids=[groups[5].id]), None)
+    active = [e for e in employees[6:] if e.employment_status == "active"]
+    mover = next(e for e in active if e.department_id == eng.id)
+    wf.start_mover(db, analyst, MoverIn(employee_id=mover.id, department_id=fin.id,
+                                        job_title="Finance Specialist",
+                                        manager_id=dept_heads[2].id,
+                                        reason="Internal transfer to Finance"), None)
+    leaver = next(e for e in active if e.department_id == dept_by_name["Customer Support"].id)
+    wf.start_leaver(db, analyst, LeaverIn(employee_id=leaver.id,
+                                          termination_date=date(2026, 11, 30),
+                                          reason="Resigned; last day 30 November"), None)
+    clinical = dept_by_name["Clinical Operations"]
+    care = next(a for a in applications if a.name == "CareChart Sim")
+    care.connector_status = "offline"
+    db.commit()
+    failing = next(e for e in active if e.department_id == clinical.id)
+    wf.start_leaver(db, analyst, LeaverIn(employee_id=failing.id,
+                                          termination_date=date(2026, 12, 5),
+                                          reason="Contract ended"), None)
+    care.connector_status = "online"
+    db.commit()
+    return {"status": 1, "employees": db.query(Employee).count()}
 
 
 def reset_database(db: Session) -> None:
@@ -543,6 +591,9 @@ def reset_database(db: Session) -> None:
         EmployeeGroup,
         GroupEntitlement,
         Entitlement,
+        DepartmentRole,
+        RoleGroup,
+        Role,
         AccessGroup,
         Application,
         Employee,

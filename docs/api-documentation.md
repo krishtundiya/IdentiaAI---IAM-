@@ -1,4 +1,4 @@
-# IDENTIA AI — API (through Phase 7)
+# IDENTIA AI — API (through Phase 8)
 
 Base path `/api/v1`. Interactive docs: `http://localhost:8000/docs`. Errors: `{"error": "...", "message": "..."}`. Lists return `{items, total, limit, offset}` (`limit` 1–100).
 
@@ -80,3 +80,21 @@ Documents have an audience: `all` (every signed-in user) or `staff` (Analyst, Ad
 | `DELETE /knowledge/documents/{id}` | Admin | removes document, chunks and stored file; `204` |
 | `POST /knowledge/search` `{question}` | any authenticated | BM25 retrieval only (no AI) |
 | `POST /knowledge/ask` `{question}` | any authenticated | `{answer, insufficient_evidence, provider, model_name, fallback_reason, label, sources[{n, chunk_id, document_id, title, page_number, section, excerpt, score, cited}]}`; rate limited (`429`) |
+
+## JML workflows (Phase 8) — Analyst, Admin
+
+| Method & path | Notes |
+| :--- | :--- |
+| `GET /workflows?workflow_type=&status=&employee_id=` | paged summaries with step progress |
+| `GET /workflows/{id}` | steps (status, attempts, error, linked access request, result, `can_retry`), params, report |
+| `POST /workflows/joiner` | identity attributes + `start_date`, `reason`, `additional_group_ids[]`; optional `Idempotency-Key` header |
+| `POST /workflows/mover/preview` | access difference `{retain, remove, request, review, target_roles}`; changes nothing |
+| `POST /workflows/mover` | `{employee_id, department_id, job_title?, manager_id?, reason}`; `409` if an open workflow exists |
+| `POST /workflows/leaver` | `{employee_id, termination_date, reason}`; cannot target yourself |
+| `POST /workflows/{id}/steps/{step_id}/retry` | failed steps only (`409` otherwise or after 3 attempts) |
+| `POST /workflows/{id}/resume` | re-check approval checkpoints |
+| `POST /workflows/{id}/cancel` `{reason}` | withdraws pending access requests; completed steps are not undone |
+| `GET /workflows/connectors` | simulated connector status per application |
+| `POST /workflows/connectors/{application_id}` `{status}` | **Admin only** simulator control |
+
+Workflow statuses: `in_progress`, `awaiting_approval`, `failed`, `completed`, `cancelled`. Step statuses: `pending`, `awaiting_approval`, `completed`, `failed`, `rejected`, `skipped`, `cancelled`.

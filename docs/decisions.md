@@ -97,3 +97,23 @@ This document records key technical decisions and explains *why* they were made 
 ## ADR-024: Minimal parsers for untrusted files
 - **Decision:** PDF text via `pypdf`; DOCX via `zipfile` + `ElementTree` (no `python-docx`/`lxml`), reading only `word/document.xml`, rejecting DOCTYPE/ENTITY declarations and archives over 50 MB uncompressed. Original files are stored under random names in `KNOWLEDGE_STORAGE_DIR` and never served back.
 - **Why:** Small attack surface and no heavy native dependency; uploaded text is only ever used as quoted data.
+
+## ADR-025: Controlled workflow templates with steps fixed at creation
+- **Decision:** Joiner, Mover and Leaver are code templates. On creation the input is validated and the full ordered step list is generated (including one grant/revoke step per group from the role mapping) and stored. Execution only walks that list.
+- **Why:** Users can't compose arbitrary workflows, the plan is visible before anything runs, and each step's outcome is auditable on its own.
+
+## ADR-026: Idempotency at three levels
+- **Decision:** (1) Optional `Idempotency-Key` header returns the existing workflow on a repeated create; one open workflow per identity. (2) Completed steps are never re-executed; only failed steps can be retried, up to 3 attempts. (3) `grant`/`revoke` check current state first and return `already_present`/`not_present` instead of acting twice.
+- **Why:** The plan requires that a retry can never duplicate a completed provisioning operation; each layer guards a different failure (double submit, retry, external change).
+
+## ADR-027: Provisioning failures don't stop independent steps
+- **Decision:** A failed grant/revoke marks only that step failed; the remaining independent steps continue, and the final report step runs only once every step is done. Validation/account steps still stop the workflow when they fail.
+- **Why:** A leaver must revoke everything it can even if one application is down, and the report must show successes and failures separately.
+
+## ADR-028: Approval checkpoints use real access requests
+- **Decision:** Non-birthright access in a workflow creates an `access_requests` row and an "approval" step. The existing decision endpoint (with its separation-of-duties rules) decides it and resumes the workflow; rejection skips the gated grant. Birthright access from the department role mapping is pre-approved by policy.
+- **Why:** One approval system for the whole app; nothing in the workflow (and no AI) can approve on someone's behalf, and rejected requests are never provisioned.
+
+## ADR-029: Simulated connectors
+- **Decision:** Each application has `connector_status` (`online`/`offline`), switchable only by a System Administrator. Offline connectors make grant/revoke fail with a clear reason.
+- **Why:** Deterministic, demonstrable failure handling and retries without random faults.

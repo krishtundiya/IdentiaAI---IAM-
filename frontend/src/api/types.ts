@@ -366,3 +366,98 @@ export interface KnowledgeMeta {
   max_upload_mb: number;
   allowed_types: string[];
 }
+
+// --- Phase 8: JML workflows ----------------------------------------------------------
+
+export interface WorkflowSummary {
+  id: number;
+  workflow_type: "joiner" | "mover" | "leaver";
+  status: string;
+  employee_id: number;
+  employee_name: string;
+  employee_number: string;
+  initiated_by_name: string | null;
+  reason: string | null;
+  created_at: string;
+  updated_at: string | null;
+  completed_at: string | null;
+  steps_total: number;
+  steps_done: number;
+  failed_steps: number;
+}
+
+export interface WorkflowStep {
+  id: number;
+  step_order: number;
+  step_name: string;
+  step_type: string;
+  status: string;
+  attempts: number;
+  error_message: string | null;
+  group_id: number | null;
+  access_request_id: number | null;
+  result: Record<string, unknown> | null;
+  can_retry: boolean;
+  started_at: string | null;
+  completed_at: string | null;
+}
+
+export interface GroupRef {
+  group_id: number;
+  group_name: string;
+  application: string;
+  risk_level: string;
+}
+
+export interface AccessDifference {
+  retain: GroupRef[];
+  remove: GroupRef[];
+  request: GroupRef[];
+  review: GroupRef[];
+  target_roles: string[];
+}
+
+export interface WorkflowOutcome {
+  granted: string[];
+  revoked: string[];
+  already_in_place: string[];
+  failed: { step: string; error: string | null }[];
+  not_provisioned: { step: string; reason: string | null }[];
+}
+
+export interface WorkflowDetail extends WorkflowSummary {
+  params: Record<string, unknown>;
+  report: {
+    difference?: AccessDifference;
+    outcome?: WorkflowOutcome;
+    identity?: { employment_status: string; ad_account_enabled: boolean; active_groups: number };
+  };
+  steps: WorkflowStep[];
+}
+
+export interface Connector {
+  application_id: number;
+  name: string;
+  status: "online" | "offline";
+}
+
+export interface JoinerInput {
+  employee_number: string;
+  name: string;
+  email: string;
+  job_title: string;
+  department_id: number;
+  manager_id: number | null;
+  ad_username: string;
+  start_date: string;
+  reason: string;
+  additional_group_ids: number[];
+}
+
+export interface MoverInput {
+  employee_id: number;
+  department_id: number;
+  job_title?: string;
+  manager_id: number | null;
+  reason: string;
+}

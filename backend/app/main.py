@@ -10,6 +10,7 @@ from app.api import (
     employees,
     knowledge,
     tickets,
+    workflows,
 )
 from app.api.health import router as health_router
 from app.core.config import get_settings
@@ -37,6 +38,6 @@ register_exception_handlers(app)
 app.include_router(health_router, prefix=settings.api_v1_prefix)
 for _router in (
     auth.router, employees.router, access_requests.router, admin.router, dashboard.router,
-    directory.router, tickets.router, knowledge.router,
+    directory.router, tickets.router, knowledge.router, workflows.router,
 ):
     app.include_router(_router, prefix=settings.api_v1_prefix)

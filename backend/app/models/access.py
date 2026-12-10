@@ -26,6 +26,11 @@ class Application(Base):
     application_type: Mapped[str] = mapped_column(String(80), nullable=False)
     description: Mapped[str | None] = mapped_column(String(500), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    # Simulated provisioning connector: "online" or "offline". Offline makes grant and
+    # revoke operations for this application fail, to demonstrate failure handling.
+    connector_status: Mapped[str] = mapped_column(
+        String(20), default="online", server_default="online", nullable=False
+    )
 
     access_groups: Mapped[list["AccessGroup"]] = relationship(
         back_populates="application", cascade="all, delete-orphan"
@@ -110,3 +115,53 @@ class GroupEntitlement(Base):
 
     group: Mapped["AccessGroup"] = relationship(back_populates="entitlement_links")
     entitlement: Mapped["Entitlement"] = relationship(back_populates="group_links")
+
+
+class Role(Base):
+    """A business role: a named bundle of access groups (deterministic role mapping)."""
+
+    __tablename__ = "roles"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(120), unique=True, nullable=False, index=True)
+    description: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    group_links: Mapped[list["RoleGroup"]] = relationship(
+        back_populates="role", cascade="all, delete-orphan"
+    )
+
+
+class RoleGroup(Base):
+    __tablename__ = "role_groups"
+    __table_args__ = (UniqueConstraint("role_id", "group_id", name="uq_role_group"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    role_id: Mapped[int] = mapped_column(
+        ForeignKey("roles.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    group_id: Mapped[int] = mapped_column(
+        ForeignKey("access_groups.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+
+    role: Mapped["Role"] = relationship(back_populates="group_links")
+    group: Mapped["AccessGroup"] = relationship()
+
+
+class DepartmentRole(Base):
+    """Roles every active member of a department receives (birthright access)."""
+
+    __tablename__ = "department_roles"
+    __table_args__ = (
+        UniqueConstraint("department_id", "role_id", name="uq_department_role"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    department_id: Mapped[int] = mapped_column(
+        ForeignKey("departments.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    role_id: Mapped[int] = mapped_column(
+        ForeignKey("roles.id", ondelete="CASCADE"), nullable=False, index=True
+    )

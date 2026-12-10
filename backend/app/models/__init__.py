@@ -3,9 +3,12 @@
 from app.models.access import (
     AccessGroup,
     Application,
+    DepartmentRole,
     EmployeeGroup,
     Entitlement,
     GroupEntitlement,
+    Role,
+    RoleGroup,
 )
 from app.models.governance import (
     AccessReviewCampaign,
@@ -40,6 +43,9 @@ from app.models.workflow import (
 
 __all__ = [
     "AccessGroup",
+    "DepartmentRole",
+    "Role",
+    "RoleGroup",
     "AccessRequest",
     "AccessReviewCampaign",
     "AccessReviewItem",

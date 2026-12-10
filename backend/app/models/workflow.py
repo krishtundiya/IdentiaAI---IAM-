@@ -202,9 +202,17 @@ class Workflow(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    params_json: Mapped[str | None] = mapped_column(Text, nullable=True)  # validated input
+    report_json: Mapped[str | None] = mapped_column(Text, nullable=True)  # diff / outcome
+    # Optional client key: repeating a create with the same key returns the same workflow.
+    idempotency_key: Mapped[str | None] = mapped_column(String(100), nullable=True, unique=True)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     steps: Mapped[list["WorkflowStep"]] = relationship(
-        back_populates="workflow", cascade="all, delete-orphan"
+        back_populates="workflow", cascade="all, delete-orphan",
+        order_by="WorkflowStep.step_order",
     )
 
 
@@ -219,5 +227,18 @@ class WorkflowStep(Base):
     step_order: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(String(40), default="pending", nullable=False)
     result_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    step_type: Mapped[str] = mapped_column(
+        String(40), default="record", server_default="record", nullable=False
+    )
+    group_id: Mapped[int | None] = mapped_column(
+        ForeignKey("access_groups.id", ondelete="SET NULL"), nullable=True
+    )
+    access_request_id: Mapped[int | None] = mapped_column(
+        ForeignKey("access_requests.id", ondelete="SET NULL"), nullable=True
+    )
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     workflow: Mapped["Workflow"] = relationship(back_populates="steps")

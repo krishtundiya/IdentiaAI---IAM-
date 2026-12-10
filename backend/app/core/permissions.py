@@ -29,6 +29,9 @@ class Permission(StrEnum):
     # Knowledge base: everyone can ask; internal SOPs are staff-only; only admins manage.
     KNOWLEDGE_READ_INTERNAL = "knowledge:read_internal"
     KNOWLEDGE_MANAGE = "knowledge:manage"
+    # JML workflows; switching simulated connectors on/off is an admin-only simulator control.
+    WORKFLOW_MANAGE = "workflow:manage"
+    SIMULATION_CONTROL = "simulation:control"
 
 
 _EMPLOYEE = {
@@ -48,6 +51,7 @@ _ANALYST = _EMPLOYEE | {
     Permission.REQUEST_APPROVE_PRIVILEGED,
     Permission.DASHBOARD_VIEW,
     Permission.KNOWLEDGE_READ_INTERNAL,
+    Permission.WORKFLOW_MANAGE,
 }
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
@@ -60,6 +64,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
         Permission.USER_ADMIN,
         Permission.DIRECTORY_OVERRIDE,
         Permission.KNOWLEDGE_MANAGE,
+        Permission.SIMULATION_CONTROL,
     }),
 }
 

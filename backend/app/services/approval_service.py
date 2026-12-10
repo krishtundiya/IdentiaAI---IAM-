@@ -74,4 +74,8 @@ def decide_request(
         details={"privileged": privileged, "group_id": group.id},
     )
     db.commit()
+    # A JML workflow may be waiting on this decision (approval checkpoint).
+    from app.services.workflow_service import resume_for_request
+    resume_for_request(db, req.id, approver)
+    db.refresh(req)
     return req

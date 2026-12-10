@@ -2,17 +2,19 @@ import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import type { Employee } from "../../api/types";
 
-/** Search-as-you-type picker for a manager (any active identity). */
+/** Search-as-you-type picker for an active identity (a manager by default). */
 export function ManagerPicker({
   value,
   initialName,
   excludeId,
   onChange,
+  label = "Manager",
 }: {
   value: number | null;
   initialName?: string | null;
   excludeId?: number;
   onChange: (id: number | null) => void;
+  label?: string;
 }) {
   const [term, setTerm] = useState(initialName ?? "");
   const [options, setOptions] = useState<Employee[]>([]);
@@ -44,7 +46,7 @@ export function ManagerPicker({
           setOpen(true);
           if (!e.target.value) onChange(null);
         }}
-        aria-label="Manager"
+        aria-label={label}
       />
       {value !== null && <span className="mt-1 block text-xs text-slate-500">Selected ID {value}</span>}
       {open && options.length > 0 && (

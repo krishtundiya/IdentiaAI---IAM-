@@ -1,4 +1,4 @@
-# IDENTIA AI — Security Design (as implemented through Phase 7)
+# IDENTIA AI — Security Design (as implemented through Phase 8)
 
 > Local learning project with synthetic data. Not a certified security product. Do not expose it publicly with real credentials or data.
 
@@ -59,6 +59,13 @@ Policy lives in `backend/app/core/permissions.py`.
 - Document text is untrusted: the mock provider only quotes it; the Gemini prompt marks sources as data and forbids following instructions in them. The assistant has no tools and cannot change anything.
 - Answers must cite retrieved sources; citations (title, page, section) come from the database. Unknown citations or uncited answers are rejected. With no relevant evidence the assistant says so instead of answering.
 - Staff-only documents are filtered out before retrieval for employees and managers, so their text can never appear in an answer.
+
+## Workflow safety (Phase 8)
+- Workflows are fixed templates; steps are generated from validated input and deterministic role mappings. There is no free-form step or command execution.
+- Only birthright access from role mappings is granted without a request. Anything else waits for an approved access request decided under the normal separation-of-duties rules; rejected requests are never provisioned.
+- Retries only re-run failed steps (max 3); provisioning operations are idempotent, so nothing is granted or revoked twice.
+- Leavers keep the identity and full audit history; nobody can offboard their own identity.
+- Every workflow start, step failure, retry, status change and connector change is audited.
 
 ## Dev-only admin bootstrap
 ```powershell

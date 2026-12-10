@@ -16,7 +16,7 @@
 - [x] **Phase 5 — Simulated Active Directory administration** *(awaiting owner verification)*
 - [x] **Phase 6 — IAM ticket management & AI ticket intelligence** *(awaiting owner verification)*
 - [x] **Phase 7 — SOP knowledge base & RAG assistant** *(awaiting owner verification)*
-- [ ] **Phase 8 — JML workflow & provisioning simulation**
+- [x] **Phase 8 — JML workflow & provisioning simulation** *(awaiting owner verification)*
 - [ ] **Phase 9 — Access requests, RBAC & approval management**
 - [ ] **Phase 10 — Access certification & SoD conflict detection**
 - [ ] **Phase 11 — Security analytics & risk scoring**
@@ -110,3 +110,19 @@
 - **Evidence:** backend `pytest` — 152 passed; `ruff` clean; migration up/down/up + `alembic check` clean. Frontend `vitest` — 24 passed; `tsc` clean; `vite build` OK. Live HTTP check on a fresh DB: multipart PDF and DOCX upload, `.txt` rejected, answer cites the uploaded PDF's pages.
 - **Not yet tested:** live Gemini answers (covered with mocked HTTP responses); manual browser click-through (please verify).
 - **Upgrading an existing local DB:** `python -m pip install -r requirements.txt`, `python -m alembic upgrade head`, then `python -m app.seed.seed_data --reset --yes` to load the SOPs.
+
+### Phase 8 — JML workflow & provisioning simulation
+- **Status:** Testing (implemented; pending owner verification)
+- **Branch:** `phase-8-jml-workflows` (built on `phase-7-knowledge-assistant`)
+- **Completed:**
+  - Schema (migration `d8a3f5b21c07`): `roles`, `role_groups`, `department_roles` (deterministic role mappings); `applications.connector_status` (simulated connector); workflow reason/params/report/idempotency key/timestamps; step type, linked group and access request, attempts, error, timestamps.
+  - Workflow engine with controlled Joiner, Mover and Leaver templates: ordered steps fixed at creation, status transitions, approval checkpoints backed by real access requests, continue-on-error provisioning steps, safe retry (failed steps only, max 3 attempts), cancel, one open workflow per identity, `Idempotency-Key` support, audit event for every transition.
+  - Joiner: receives identity, validates attributes, identifies department/manager, creates the directory account, recommends access from role mappings, grants birthright access, gates extra access behind approval.
+  - Mover: access difference (retain / remove / request / review) with a no-change preview; updates attributes, grants new role access, revokes old birthright access, keeps individually requested access for review.
+  - Leaver: terminates the identity, disables the account, revokes every group (recording successes and failures) and produces an offboarding report; identity and history are kept.
+  - Shared idempotent provisioning simulator (`provisioning.grant/revoke`) with admin-controlled offline connectors to demonstrate failures.
+  - Seed: role mappings, matching birthright access, and five real workflows (completed joiner, joiner awaiting privileged approval, completed mover, completed leaver, leaver failed on an offline connector that can be retried).
+  - UI: JML Workflows page (filters, start Joiner/Mover/Leaver, mover preview, connector panel) and workflow detail (step timeline, retry, re-check approvals, cancel, access difference, outcome/offboarding report).
+- **Evidence:** backend `pytest` — 169 passed; `ruff` clean; migration up/down/up + `alembic check` clean. Frontend `vitest` — 28 passed; `tsc` clean; `vite build` OK.
+- **Not yet tested:** manual browser click-through (please verify).
+- **Upgrading an existing local DB:** `python -m alembic upgrade head`, then `python -m app.seed.seed_data --reset --yes`.

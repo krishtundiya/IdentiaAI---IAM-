@@ -53,12 +53,15 @@ erDiagram
 | `access_requests` | Requests for access | `id`, `employee_id`, `requested_by`, `group_id`, `justification`, `status` |
 | `approvals` | Approval decisions | `id`, `request_id`, `approver_user_id`, `decision`, `comments`, `decided_at` |
 | `tickets` | IAM service tickets | `id`, `ticket_number`, `employee_id`, `short_description`, `category`, `description`, `priority`, `status`, `reported_by_user_id`, `assigned_to_user_id`, `escalated_to_team`, `escalation_count`, `resolution_notes`, `closure_notes`, `updated_at`, `resolved_at`, `closed_at` |
+| `roles` | Business roles (deterministic role mapping) | `id`, `name`, `description` |
+| `role_groups` | Access groups in a role | `role_id`, `group_id` (unique pair) |
+| `department_roles` | Birthright roles per department | `department_id`, `role_id` (unique pair) |
 | `ticket_comments` | Comments and internal work notes | `id`, `ticket_id`, `author_user_id`, `body`, `is_internal`, `created_at` |
 | `ticket_events` | Ticket history | `id`, `ticket_id`, `actor_user_id`, `event_type`, `from_value`, `to_value`, `note`, `created_at` |
 | `ticket_ai_results` | AI analysis for a ticket (never edited after creation) | `id`, `ticket_id`, `provider`, `model_name`, `classification`, `confidence`, `result_json`, `needs_human_review`, `fallback_reason`, `requested_by_user_id` |
 | `ticket_ai_feedback` | Analyst decision on one AI result | `id`, `ai_result_id` (unique), `analyst_user_id`, `decision`, `edited_fields_json`, `notes`, `applied_to_ticket` |
-| `workflows` | JML / provisioning workflows | `id`, `employee_id`, `workflow_type`, `status`, `initiated_by` |
-| `workflow_steps` | Ordered workflow actions | `id`, `workflow_id`, `step_name`, `step_order`, `status`, `result_json` |
+| `workflows` | JML / provisioning workflows | `id`, `employee_id`, `workflow_type`, `status`, `initiated_by`, `reason`, `params_json`, `report_json`, `idempotency_key` (unique), `updated_at`, `completed_at` |
+| `workflow_steps` | Ordered workflow actions | `id`, `workflow_id`, `step_name`, `step_order`, `step_type`, `status`, `group_id`, `access_request_id`, `attempts`, `error_message`, `result_json`, `started_at`, `completed_at` |
 | `access_review_campaigns` | Certification campaigns | `id`, `name`, `status`, `start_date`, `due_date` |
 | `access_review_items` | Individual certification decisions | `id`, `campaign_id`, `employee_group_id`, `reviewer_user_id`, `decision` |
 | `sod_rules` | Conflicting entitlement combinations | `id`, `name`, `entitlement_a_id`, `entitlement_b_id`, `severity` |

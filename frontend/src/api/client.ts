@@ -1,4 +1,10 @@
 import type {
+  AccessDifference,
+  Connector,
+  JoinerInput,
+  MoverInput,
+  WorkflowDetail,
+  WorkflowSummary,
   AIResult,
   KnowledgeAnswer,
   KnowledgeDocument,
@@ -201,6 +207,24 @@ export const api = {
   knowledgeDelete: (id: number) =>
     request<void>(`/knowledge/documents/${id}`, { method: "DELETE" }),
   knowledgeAsk: (question: string) => post<KnowledgeAnswer>("/knowledge/ask", { question }),
+
+  // --- JML workflows ------------------------------------------------------------------
+  workflows: (params: Record<string, string | number | undefined>) =>
+    request<Page<WorkflowSummary>>(`/workflows${query(params)}`),
+  workflow: (id: number) => request<WorkflowDetail>(`/workflows/${id}`),
+  startJoiner: (data: JoinerInput) => post<WorkflowDetail>("/workflows/joiner", data),
+  moverPreview: (data: MoverInput) => post<AccessDifference>("/workflows/mover/preview", data),
+  startMover: (data: MoverInput) => post<WorkflowDetail>("/workflows/mover", data),
+  startLeaver: (data: { employee_id: number; termination_date: string; reason: string }) =>
+    post<WorkflowDetail>("/workflows/leaver", data),
+  retryStep: (id: number, stepId: number) =>
+    post<WorkflowDetail>(`/workflows/${id}/steps/${stepId}/retry`),
+  resumeWorkflow: (id: number) => post<WorkflowDetail>(`/workflows/${id}/resume`),
+  cancelWorkflow: (id: number, reason: string) =>
+    post<WorkflowDetail>(`/workflows/${id}/cancel`, { reason }),
+  connectors: () => request<Connector[]>("/workflows/connectors"),
+  setConnector: (appId: number, status: "online" | "offline") =>
+    post<Connector>(`/workflows/connectors/${appId}`, { status }),
 };
 
 /** Kept for backwards compatibility with the Phase 1 health check. */

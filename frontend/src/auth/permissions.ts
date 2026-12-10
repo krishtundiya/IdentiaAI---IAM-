@@ -11,7 +11,9 @@ export type Permission =
   | "ticket:process"
   | "audit:view"
   | "user:admin"
-  | "dashboard:view";
+  | "dashboard:view"
+  | "workflow:manage"
+  | "simulation:control";
 
 const STAFF: Permission[] = [
   "employee:read_all",
@@ -19,13 +21,14 @@ const STAFF: Permission[] = [
   "directory:manage",
   "ticket:process",
   "dashboard:view",
+  "workflow:manage",
 ];
 
 const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   Employee: [],
   Manager: [],
   "IAM Analyst": STAFF,
-  "System Administrator": [...STAFF, "audit:view", "user:admin"],
+  "System Administrator": [...STAFF, "audit:view", "user:admin", "simulation:control"],
 };
 
 export function can(role: Role | undefined, permission: Permission): boolean {
