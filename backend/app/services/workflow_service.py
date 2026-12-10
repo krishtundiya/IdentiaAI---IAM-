@@ -31,6 +31,7 @@ from app.models import (
 )
 from app.schemas.workflow import JoinerIn, LeaverIn, MoverIn
 from app.services import provisioning, role_mapping
+from app.services.approval_service import stages_for
 from app.services.audit_service import record_audit
 
 OPEN_STATUSES = ("pending", "in_progress", "awaiting_approval", "failed")
@@ -117,7 +118,9 @@ def _request_access(db: Session, wf: Workflow, actor: AppUser, emp: Employee,
                     group: AccessGroup, justification: str) -> None:
     """Approval checkpoint + gated grant for access that is not birthright."""
     req = AccessRequest(employee_id=emp.id, requested_by=actor.id, group_id=group.id,
-                        justification=justification[:1000], status="pending")
+                        justification=justification[:1000], status="pending",
+                        request_type="grant", current_stage="manager",
+                        required_stages=stages_for("grant", group), updated_at=_now())
     db.add(req)
     db.flush()
     record_audit(db, actor_user_id=actor.id, action="access_request_created",

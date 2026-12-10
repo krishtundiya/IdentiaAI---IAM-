@@ -86,6 +86,12 @@ def test_joiner_privileged_access_waits_for_approval_then_provisions(client, log
                     headers=analyst)
     assert r.status_code == 403
 
+    # Privileged: the joiner's line manager approves first, then a separate IAM approver.
+    head = db.get(Employee, db.get(Employee, wf["employee_id"]).manager_id)
+    r = client.post(f"/api/v1/access-requests/{rid}/decision", json={"decision": "approved"},
+                    headers=login.as_email(head.email))
+    assert r.status_code == 200 and r.json()["current_stage"] == "iam"
+    assert client.get(f"{API}/{wf['id']}", headers=analyst).json()["status"] == "awaiting_approval"
     r = client.post(f"/api/v1/access-requests/{rid}/decision", json={"decision": "approved"},
                     headers=login("admin"))
     assert r.status_code == 200
@@ -296,7 +302,9 @@ def test_cancel_withdraws_pending_requests(client, login, db):
 def test_leaver_cannot_target_self(client, login, db):
     from app.models import AppUser
     mgr_user = db.scalar(select(AppUser).where(AppUser.email == "admin@identia.local"))
-    me = db.scalar(select(Employee).where(Employee.employment_status == "active"))
+    linked = select(AppUser.employee_id).where(AppUser.employee_id.is_not(None))
+    me = db.scalar(select(Employee).where(Employee.employment_status == "active",
+                                          Employee.id.notin_(linked)))
     mgr_user.employee_id = me.id
     db.commit()
     r = client.post(f"{API}/leaver", json={"employee_id": me.id, "termination_date": "2026-12-31",

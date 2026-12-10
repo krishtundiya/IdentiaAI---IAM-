@@ -28,7 +28,12 @@ const navItems: NavItem[] = [
   { to: "/", label: "Dashboard", icon: <LayoutDashboard className="h-4 w-4" /> },
   { to: "/identities", label: "Identity Management", icon: <Users className="h-4 w-4" /> },
   { to: "/tickets", label: "IAM Ticket Intelligence", icon: <Bot className="h-4 w-4" /> },
-  { to: "/workflows", label: "JML Workflows", icon: <GitBranch className="h-4 w-4" /> },
+  {
+    to: "/workflows",
+    label: "JML Workflows",
+    icon: <GitBranch className="h-4 w-4" />,
+    requires: "workflow:manage",
+  },
   {
     to: "/directory",
     label: "Directory Management",

@@ -8,6 +8,7 @@ from app.models import (
     Employee,
     EmployeeGroup,
 )
+from app.services.approval_service import stages_for
 
 API = "/api/v1/access-requests"
 
@@ -21,7 +22,9 @@ def _ids(db):
 
 def _request(db, *, employee_id, requested_by, group, status="pending"):
     req = AccessRequest(employee_id=employee_id, requested_by=requested_by.id,
-                        group_id=group.id, justification="synthetic test", status=status)
+                        group_id=group.id, justification="synthetic test", status=status,
+                        current_stage="manager" if status == "pending" else None,
+                        required_stages=stages_for("grant", group))
     db.add(req)
     db.commit()
     return req.id
@@ -31,8 +34,9 @@ def _report_of_manager(db, users):
     return db.scalar(select(Employee).where(Employee.manager_id == users["manager"].employee_id))
 
 
-def decide(client, headers, req_id, decision="approved"):
-    return client.post(f"{API}/{req_id}/decision", json={"decision": decision}, headers=headers)
+def decide(client, headers, req_id, decision="approved", comments="Reviewed (test)."):
+    return client.post(f"{API}/{req_id}/decision",
+                       json={"decision": decision, "comments": comments}, headers=headers)
 
 
 def test_manager_approves_standard_request_for_direct_report(client, login, db):
@@ -63,19 +67,37 @@ def test_requester_cannot_approve_own_privileged_request(client, login, db):
     assert "approval_denied" in {a.action for a in db.scalars(select(AuditLog)).all()}
 
 
-def test_manager_cannot_approve_privileged_even_for_report(client, login, db):
+def test_privileged_request_needs_manager_then_separate_iam_approval(client, login, db):
     users, _, privileged = _ids(db)
     report = _report_of_manager(db, users)
     rid = _request(db, employee_id=report.id, requested_by=users["employee"], group=privileged)
+    r = decide(client, login("manager"), rid)
+    assert r.status_code == 200
+    assert r.json()["status"] == "pending" and r.json()["current_stage"] == "iam"
+    # The manager cannot also give the IAM approval.
     assert decide(client, login("manager"), rid).status_code == 403
+    r = decide(client, login("analyst"), rid)
+    assert r.status_code == 200 and r.json()["status"] == "approved"
+    stages = [a["stage"] for a in r.json()["approvals"]]
+    assert stages == ["manager", "iam"]
 
 
-def test_analyst_can_approve_privileged_requested_by_someone_else(client, login, db):
+def test_same_person_cannot_approve_both_stages(client, login, db):
     users, _, privileged = _ids(db)
     report = _report_of_manager(db, users)
     rid = _request(db, employee_id=report.id, requested_by=users["manager"], group=privileged)
-    r = decide(client, login("analyst"), rid)
+    h = login("analyst")
+    assert decide(client, h, rid).json()["current_stage"] == "iam"
+    assert decide(client, h, rid).status_code == 403
+    r = decide(client, login("admin"), rid)
     assert r.status_code == 200 and r.json()["status"] == "approved"
+
+
+def test_rejection_requires_comment(client, login, db):
+    users, standard, _ = _ids(db)
+    report = _report_of_manager(db, users)
+    rid = _request(db, employee_id=report.id, requested_by=users["analyst"], group=standard)
+    assert decide(client, login("manager"), rid, "rejected", comments="  ").status_code == 422
 
 
 def test_user_cannot_approve_access_to_own_identity(client, login, db):

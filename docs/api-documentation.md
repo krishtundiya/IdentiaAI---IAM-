@@ -98,3 +98,27 @@ Documents have an audience: `all` (every signed-in user) or `staff` (Analyst, Ad
 | `POST /workflows/connectors/{application_id}` `{status}` | **Admin only** simulator control |
 
 Workflow statuses: `in_progress`, `awaiting_approval`, `failed`, `completed`, `cancelled`. Step statuses: `pending`, `awaiting_approval`, `completed`, `failed`, `rejected`, `skipped`, `cancelled`.
+
+## Access requests (Phase 9)
+
+| Method & path | Who | Notes |
+| :--- | :--- | :--- |
+| `GET /access-requests?scope=mine\|approvals\|all&status=&request_type=` | any signed-in user | `mine`: raised by or for me; `approvals`: pending requests I may decide now; `all`: everything in my scope (IAM staff: all) |
+| `POST /access-requests` | any | `{employee_id?, group_id, request_type: grant\|revoke, justification}`; for yourself, a direct report (managers) or anyone (IAM staff). `409` for duplicates, already-held access or revoking access not held |
+| `GET /access-requests/{id}` | in scope | detail with approvals per stage, policy checks, linked workflow and `can_decide` / `can_cancel` / `can_provision` |
+| `POST /access-requests/{id}/decision` | approvers | `{decision, comments}`; decides the current stage; comment required to reject. Does not provision |
+| `POST /access-requests/{id}/cancel` `{reason}` | requester, subject, IAM staff | pending requests only |
+| `POST /access-requests/{id}/provision` | IAM staff | runs policy checks, then grants/revokes; result `fulfilled`, `provisioning_failed` (retry allowed) or `policy_blocked` |
+
+Request statuses: `pending` (stage `manager` or `iam`), `approved`, `rejected`, `cancelled`, `fulfilled`, `provisioning_failed`, `policy_blocked`.
+
+## Roles & effective access (Phase 9)
+
+| Method & path | Who | Notes |
+| :--- | :--- | :--- |
+| `GET /rbac/roles` | any | roles with their groups and departments |
+| `GET /rbac/groups` | any | requestable access groups |
+| `GET /rbac/employees/{id}/effective-access` | identity in scope | department/assigned roles, actual access with basis, missing, excess, SoD conflicts |
+| `POST /rbac/employees/{id}/roles` `{role_id, reason}` | Analyst, Admin | assign a role (audited) |
+| `DELETE /rbac/employees/{id}/roles/{role_id}?reason=` | Analyst, Admin | remove a role (audited) |
+| `GET /rbac/excessive-access?high_risk_only=` | Analyst, Admin | organisation-wide unexplained access |

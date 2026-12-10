@@ -14,8 +14,9 @@ import {
   PageHeader,
   SuccessBanner,
 } from "../../components/ui";
+import { EffectiveAccessTab } from "./EffectiveAccessTab";
 
-type Tab = "access" | "requests" | "tickets" | "history";
+type Tab = "access" | "effective" | "requests" | "tickets" | "history";
 
 function AccessTab({ id }: { id: number }) {
   const { data, error, loading } = useApi(() => api.employeeAccess(id), [id]);
@@ -64,7 +65,10 @@ function RequestsTab({ id }: { id: number }) {
       {data.map((r) => (
         <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
           <span>
-            Request #{r.id} · group {r.group_id} — <span className="text-slate-600">{r.justification}</span>
+            <Link className="font-medium text-sky-700 hover:underline" to={`/requests/${r.id}`}>
+              Request #{r.id}
+            </Link>{" "}
+            · group {r.group_id} — <span className="text-slate-600">{r.justification}</span>
           </span>
           <Badge value={r.status} />
         </li>
@@ -133,8 +137,8 @@ export function IdentityDetailPage() {
   if (!emp) return null;
 
   const tabs: Tab[] = can("employee:read_all")
-    ? ["access", "requests", "tickets", "history"]
-    : ["access", "requests", "tickets"];
+    ? ["access", "effective", "requests", "tickets", "history"]
+    : ["access", "effective", "requests", "tickets"];
   const isActive = emp.employment_status === "active";
 
   return (
@@ -209,11 +213,12 @@ export function IdentityDetailPage() {
                   : "border-transparent text-slate-500 hover:text-slate-700"
               }`}
             >
-              {t === "access" ? "Applications & groups" : t}
+              {t === "access" ? "Applications & groups" : t === "effective" ? "Effective access" : t}
             </button>
           ))}
         </div>
         {tab === "access" && <AccessTab id={id} />}
+        {tab === "effective" && <EffectiveAccessTab id={id} />}
         {tab === "requests" && <RequestsTab id={id} />}
         {tab === "tickets" && <TicketsTab id={id} />}
         {tab === "history" && <HistoryTab id={id} key={emp.employment_status} />}

@@ -13,6 +13,8 @@ import { IdentityListPage } from "./pages/identities/IdentityListPage";
 import { KnowledgePage } from "./pages/knowledge/KnowledgePage";
 import { LoginPage } from "./pages/LoginPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { AccessRequestDetailPage } from "./pages/requests/AccessRequestDetailPage";
+import { AccessRequestListPage } from "./pages/requests/AccessRequestListPage";
 import { TicketDetailPage } from "./pages/tickets/TicketDetailPage";
 import { TicketListPage } from "./pages/tickets/TicketListPage";
 import { WorkflowDetailPage } from "./pages/workflows/WorkflowDetailPage";
@@ -104,10 +106,8 @@ export function AppRoutes() {
                   </RequirePermission>
                 }
               />
-              <Route
-                path="/requests"
-                element={<PlaceholderPage title="Access Requests" phase="Phase 9" />}
-              />
+              <Route path="/requests" element={<AccessRequestListPage />} />
+              <Route path="/requests/:id" element={<AccessRequestDetailPage />} />
               <Route
                 path="/governance"
                 element={<PlaceholderPage title="Access Governance" phase="Phase 10" />}

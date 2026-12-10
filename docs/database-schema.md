@@ -50,12 +50,13 @@ erDiagram
 | `entitlements` | Fine-grained permissions | `id`, `name`, `description`, `risk_level` |
 | `employee_groups` | Employee-to-group assignments | `id`, `employee_id`, `group_id`, `assigned_at`, `status` (`active`/`removed`), `removed_at` |
 | `group_entitlements` | Group-to-entitlement mappings | `id`, `group_id`, `entitlement_id` |
-| `access_requests` | Requests for access | `id`, `employee_id`, `requested_by`, `group_id`, `justification`, `status` |
-| `approvals` | Approval decisions | `id`, `request_id`, `approver_user_id`, `decision`, `comments`, `decided_at` |
+| `access_requests` | Requests to grant or remove access | `id`, `employee_id`, `requested_by`, `group_id`, `justification`, `request_type` (`grant`/`revoke`), `status`, `required_stages`, `current_stage` (`manager`/`iam`), `updated_at`, `provisioned_at`, `provisioning_error`, `policy_result_json` |
+| `approvals` | Approval decisions, one per stage | `id`, `request_id`, `approver_user_id`, `decision`, `comments`, `stage`, `decided_at` |
 | `tickets` | IAM service tickets | `id`, `ticket_number`, `employee_id`, `short_description`, `category`, `description`, `priority`, `status`, `reported_by_user_id`, `assigned_to_user_id`, `escalated_to_team`, `escalation_count`, `resolution_notes`, `closure_notes`, `updated_at`, `resolved_at`, `closed_at` |
 | `roles` | Business roles (deterministic role mapping) | `id`, `name`, `description` |
 | `role_groups` | Access groups in a role | `role_id`, `group_id` (unique pair) |
 | `department_roles` | Birthright roles per department | `department_id`, `role_id` (unique pair) |
+| `employee_roles` | Roles assigned directly to an identity | `employee_id`, `role_id` (unique pair), `assigned_by_user_id`, `reason`, `created_at` |
 | `ticket_comments` | Comments and internal work notes | `id`, `ticket_id`, `author_user_id`, `body`, `is_internal`, `created_at` |
 | `ticket_events` | Ticket history | `id`, `ticket_id`, `actor_user_id`, `event_type`, `from_value`, `to_value`, `note`, `created_at` |
 | `ticket_ai_results` | AI analysis for a ticket (never edited after creation) | `id`, `ticket_id`, `provider`, `model_name`, `classification`, `confidence`, `result_json`, `needs_human_review`, `fallback_reason`, `requested_by_user_id` |

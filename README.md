@@ -18,6 +18,7 @@
 - **Phase 6 (IAM tickets & AI ticket intelligence):** implemented, awaiting verification. Works offline with the deterministic mock AI provider; set `AI_PROVIDER=gemini` and `GEMINI_API_KEY` to use Gemini. AI output is a suggestion only.
 - **Phase 7 (SOP knowledge base & assistant):** implemented, awaiting verification. Ask questions on the Knowledge Assistant page; answers cite the exact SOP chunk (page/section) or say the knowledge base has no evidence. Admins can upload the fictional samples in [docs/sample-sops/](docs/sample-sops/). After pulling, run `python -m pip install -r requirements.txt` (adds `pypdf`, `python-multipart`).
 - **Phase 8 (JML workflows):** implemented, awaiting verification. Start Joiner / Mover / Leaver workflows on the JML Workflows page (Analyst, Admin); Mover shows a retain/remove/request access preview; failed steps can be retried safely. Admins can take a simulated connector offline to demonstrate failures.
+- **Phase 9 (access requests & RBAC):** implemented, awaiting verification. Request access on the Access Requests page; privileged access needs the line manager and then a separate IAM approver, and IAM staff provision approved requests after policy checks. Each identity has an Effective access tab (role vs. actual access, excess and SoD conflicts). Department heads have Manager logins, e.g. `head.engineering@identia.local` (Manager demo password).
 
 ### Database, demo accounts and dev admin (synthetic, development only)
 ```powershell

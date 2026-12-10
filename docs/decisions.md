@@ -117,3 +117,15 @@ This document records key technical decisions and explains *why* they were made 
 ## ADR-029: Simulated connectors
 - **Decision:** Each application has `connector_status` (`online`/`offline`), switchable only by a System Administrator. Offline connectors make grant/revoke fail with a clear reason.
 - **Why:** Deterministic, demonstrable failure handling and retries without random faults.
+
+## ADR-030: Staged approval for privileged access
+- **Decision:** Each request stores `required_stages` (2 for high/critical grants, otherwise 1) and `current_stage` (`manager`, then `iam`). The manager stage may be decided by the subject's line manager or by IAM staff; the IAM stage only by IAM staff. Nobody may decide their own request or their own identity, or decide both stages. Rejection needs a comment. This supersedes the single-approver rule in ADR-009.
+- **Why:** The plan requires manager plus additional IAM approval for privileged access and that one person can never approve both.
+
+## ADR-031: Approval and provisioning are separate, policy-checked states
+- **Decision:** Approval never changes access. IAM staff provision an approved request; deterministic checks (approvals recorded, application active, identity active, account enabled, no new SoD conflict) run immediately before and are stored on the request. A failed check sets `policy_blocked` (final); a connector failure sets `provisioning_failed` (retryable). Only `approved`/`provisioning_failed` requests can provision.
+- **Why:** Conditions can change between approval and fulfilment (identity terminated, conflicting access added); re-checking at the point of change keeps provisioning safe and explainable.
+
+## ADR-032: Effective access explains every membership
+- **Decision:** Expected access = groups of the department's roles + groups of roles assigned to the identity. Each actual membership gets one basis: `role`, `approved_request` (a fulfilled grant request) or `unexplained`. Unexplained memberships, and any access held by a non-active identity, are reported as excessive. Assigning a role changes expected access only; it does not grant anything.
+- **Why:** Gives reviewers (and Phase 10 certification) a deterministic answer to "why does this person have this access?".

@@ -69,4 +69,13 @@ def login(client):
         assert r.status_code == 200, r.text
         return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
+    def _as(email: str, role: str = "manager") -> dict[str, str]:
+        """Log in as another seeded account (e.g. a department head's manager login)."""
+        r = client.post("/api/v1/auth/login",
+                        json={"email": email, "password": DEMO_PASSWORDS[role]})
+        assert r.status_code == 200, r.text
+        return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+    _login.as_email = _as
+
     return _login

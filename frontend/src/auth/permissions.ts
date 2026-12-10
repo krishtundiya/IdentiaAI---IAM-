@@ -13,7 +13,9 @@ export type Permission =
   | "user:admin"
   | "dashboard:view"
   | "workflow:manage"
-  | "simulation:control";
+  | "simulation:control"
+  | "request:approve"
+  | "request:fulfil";
 
 const STAFF: Permission[] = [
   "employee:read_all",
@@ -22,11 +24,13 @@ const STAFF: Permission[] = [
   "ticket:process",
   "dashboard:view",
   "workflow:manage",
+  "request:approve",
+  "request:fulfil",
 ];
 
 const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   Employee: [],
-  Manager: [],
+  Manager: ["request:approve"],
   "IAM Analyst": STAFF,
   "System Administrator": [...STAFF, "audit:view", "user:admin", "simulation:control"],
 };

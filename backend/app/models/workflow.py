@@ -24,6 +24,20 @@ class AccessRequest(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    # "grant" adds access, "revoke" removes it.
+    request_type: Mapped[str] = mapped_column(
+        String(20), default="grant", server_default="grant", nullable=False, index=True
+    )
+    # Approval stages: "manager" then (privileged grants only) "iam". None once decided.
+    required_stages: Mapped[int] = mapped_column(
+        Integer, default=1, server_default="1", nullable=False
+    )
+    current_stage: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Provisioning is a separate state from approval.
+    provisioned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    provisioning_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    policy_result_json: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     approvals: Mapped[list["Approval"]] = relationship(
         back_populates="request", cascade="all, delete-orphan"
@@ -42,6 +56,9 @@ class Approval(Base):
     )
     decision: Mapped[str] = mapped_column(String(30), nullable=False)
     comments: Mapped[str | None] = mapped_column(Text, nullable=True)
+    stage: Mapped[str] = mapped_column(
+        String(20), default="manager", server_default="manager", nullable=False
+    )
     decided_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

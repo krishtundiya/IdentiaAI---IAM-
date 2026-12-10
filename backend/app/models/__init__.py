@@ -5,6 +5,7 @@ from app.models.access import (
     Application,
     DepartmentRole,
     EmployeeGroup,
+    EmployeeRole,
     Entitlement,
     GroupEntitlement,
     Role,
@@ -44,6 +45,7 @@ from app.models.workflow import (
 __all__ = [
     "AccessGroup",
     "DepartmentRole",
+    "EmployeeRole",
     "Role",
     "RoleGroup",
     "AccessRequest",

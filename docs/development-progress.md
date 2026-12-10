@@ -17,7 +17,7 @@
 - [x] **Phase 6 — IAM ticket management & AI ticket intelligence** *(awaiting owner verification)*
 - [x] **Phase 7 — SOP knowledge base & RAG assistant** *(awaiting owner verification)*
 - [x] **Phase 8 — JML workflow & provisioning simulation** *(awaiting owner verification)*
-- [ ] **Phase 9 — Access requests, RBAC & approval management**
+- [x] **Phase 9 — Access requests, RBAC & approval management** *(awaiting owner verification)*
 - [ ] **Phase 10 — Access certification & SoD conflict detection**
 - [ ] **Phase 11 — Security analytics & risk scoring**
 - [ ] **Phase 12 — Audit, reports & exports**
@@ -124,5 +124,20 @@
   - Seed: role mappings, matching birthright access, and five real workflows (completed joiner, joiner awaiting privileged approval, completed mover, completed leaver, leaver failed on an offline connector that can be retried).
   - UI: JML Workflows page (filters, start Joiner/Mover/Leaver, mover preview, connector panel) and workflow detail (step timeline, retry, re-check approvals, cancel, access difference, outcome/offboarding report).
 - **Evidence:** backend `pytest` — 169 passed; `ruff` clean; migration up/down/up + `alembic check` clean. Frontend `vitest` — 28 passed; `tsc` clean; `vite build` OK.
+- **Not yet tested:** manual browser click-through (please verify).
+- **Upgrading an existing local DB:** `python -m alembic upgrade head`, then `python -m app.seed.seed_data --reset --yes`.
+
+### Phase 9 — Access requests, RBAC & approval management
+- **Status:** Testing (implemented; pending owner verification)
+- **Branch:** `phase-9-access-requests-rbac` (built on `phase-8-jml-workflows`)
+- **Completed:**
+  - Schema (migration `e2b7c9d41f58`): access requests gain `request_type` (grant/revoke), `required_stages`, `current_stage`, `updated_at`, `provisioned_at`, `provisioning_error`, `policy_result_json`; approvals gain `stage`; new `employee_roles` table. Existing privileged requests are migrated to two stages.
+  - Request lifecycle: submit (for yourself; managers for direct reports; IAM staff for anyone), track, cancel, and duplicate/already-held checks. Statuses: pending (manager → IAM stage) → approved / rejected / cancelled → fulfilled / provisioning_failed / policy_blocked.
+  - Multi-stage approval: standard grants and all revocations need one manager-stage approval; privileged (high/critical) grants need the line manager **and** a separate IAM approver. No self-approval, no approving your own identity, no one person approving both stages, and a rejection needs a comment.
+  - Provisioning is a separate IAM action. Deterministic policy checks run first (approvals recorded, application active, identity active, account enabled, no new SoD conflict); a failure blocks the request without changing access. Offline connectors fail it with a retryable `provisioning_failed`. Requests owned by a JML workflow are provisioned only by that workflow.
+  - RBAC model: role catalogue, role assignment/removal per identity (audited), effective access with a basis for every membership (role / approved request / unexplained), missing access, excess access and SoD conflicts, plus an organisation-wide excessive-access report.
+  - Seed: manager logins for every department head (same demo password as `manager@`) so two-stage approvals can be demonstrated end to end.
+  - UI: Access Requests page (My requests / Awaiting my approval / All requests / Roles / Excessive access, new-request form with a privileged-access notice), request detail (stage timeline, approve/reject with comment, cancel, provision/retry, policy checks), and an Effective access tab on the identity page. JML Workflows is now hidden from roles that can't use it.
+- **Evidence:** backend `pytest` — 192 passed; `ruff` clean; migration up/down/up + `alembic check` clean. Frontend `vitest` — 34 passed; `tsc` clean; `vite build` OK.
 - **Not yet tested:** manual browser click-through (please verify).
 - **Upgrading an existing local DB:** `python -m alembic upgrade head`, then `python -m app.seed.seed_data --reset --yes`.

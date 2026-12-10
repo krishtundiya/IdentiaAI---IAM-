@@ -32,11 +32,15 @@ class Permission(StrEnum):
     # JML workflows; switching simulated connectors on/off is an admin-only simulator control.
     WORKFLOW_MANAGE = "workflow:manage"
     SIMULATION_CONTROL = "simulation:control"
+    # Access requests: everyone may request (within scope); IAM staff run provisioning.
+    REQUEST_SUBMIT = "request:submit"
+    REQUEST_FULFIL = "request:fulfil"
 
 
 _EMPLOYEE = {
     Permission.EMPLOYEE_READ_SELF,
     Permission.TICKET_SUBMIT,
+    Permission.REQUEST_SUBMIT,
 }
 _MANAGER = _EMPLOYEE | {
     Permission.EMPLOYEE_READ_REPORTS,
@@ -52,6 +56,7 @@ _ANALYST = _EMPLOYEE | {
     Permission.DASHBOARD_VIEW,
     Permission.KNOWLEDGE_READ_INTERNAL,
     Permission.WORKFLOW_MANAGE,
+    Permission.REQUEST_FULFIL,
 }
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {

@@ -22,8 +22,12 @@ Policy lives in `backend/app/core/permissions.py`.
 | Manage simulated directory accounts and groups | | | ✅ | ✅ |
 | Enable account of a non-active identity (audited override) | | | | ✅ |
 | Process tickets | | | ✅ | ✅ |
-| Approve standard requests | | ✅ (direct reports) | ✅ | ✅ |
-| Approve privileged requests | | | ✅ | ✅ |
+| Submit access requests | ✅ (self) | ✅ (self, direct reports) | ✅ (anyone) | ✅ (anyone) |
+| Approve manager stage | | ✅ (direct reports) | ✅ | ✅ |
+| Approve IAM stage (privileged) | | | ✅ | ✅ |
+| Provision approved requests | | | ✅ | ✅ |
+| Assign / remove roles | | | ✅ | ✅ |
+| Excessive-access report | | | ✅ | ✅ |
 | Manage policies (defined; endpoints later) | | | | ✅ |
 | View audit logs | | | | ✅ |
 | List application users | | | | ✅ |
@@ -33,7 +37,7 @@ Policy lives in `backend/app/core/permissions.py`.
 
 - Unknown role strings have no permissions (fail closed).
 - Out-of-scope employee IDs return `404`.
-- Approval rules: see ADR-009. Denied attempts are written to the audit log (`approval_denied`).
+- Approval rules: see ADR-030 (staged approval; supersedes ADR-009). Denied attempts are written to the audit log (`approval_denied`).
 
 ## Directory simulator safety (Phase 5)
 - No LDAP/AD client, no shell, no PowerShell. Actions only update rows in the local database.
@@ -67,6 +71,12 @@ Policy lives in `backend/app/core/permissions.py`.
 - Leavers keep the identity and full audit history; nobody can offboard their own identity.
 - Every workflow start, step failure, retry, status change and connector change is audited.
 
+## Access request safety (Phase 9)
+- Privileged grants need two different people: the line manager (or IAM staff) and then a separate IAM approver. Requesters and subjects can never decide their own request.
+- Approval never changes access. Provisioning is a separate IAM action that re-checks policy first (identity active, account enabled, no new SoD conflict); blocked requests change nothing.
+- Pending, rejected and cancelled requests can never be provisioned; requests owned by a JML workflow can only be provisioned by that workflow.
+- Request creation, every decision (and denied attempt), cancellation, provisioning outcome and role change is audited.
+
 ## Dev-only admin bootstrap
 ```powershell
 cd backend
@@ -82,6 +92,8 @@ Refuses to run outside `ENVIRONMENT=development`.
 | IAM Analyst | analyst@identia.local | Analyst-Demo-2026! |
 | Manager | manager@identia.local | Manager-Demo-2026! |
 | Employee | employee@identia.local | Employee-Demo-2026! |
+
+Each other department head also has a Manager login (`head.<department>@identia.local`, e.g. `head.engineering@identia.local`) with the Manager demo password, so two-stage approvals can be shown for any department.
 
 ## Known limitations
 - Login throttle and AI rate limit are in-process memory (reset on restart; not shared across workers).

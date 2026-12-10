@@ -34,7 +34,8 @@ def test_admin_can_view_audit_and_users(client, login):
     audit = client.get(f"{API}/audit-logs", headers=h)
     assert audit.status_code == 200 and audit.json()["total"] >= 1
     users = client.get(f"{API}/admin/users", headers=h).json()
-    assert users["total"] == 4
+    # 4 demo personas + a manager login for each other department head
+    assert users["total"] == 9
     assert all("password_hash" not in u for u in users["items"])
 
 

@@ -1,4 +1,11 @@
 import type {
+  AccessRequestDetail,
+  AccessRequestInput,
+  AccessRequestSummary,
+  CatalogGroup,
+  EffectiveAccess,
+  ExcessiveAccessRow,
+  RoleInfo,
   AccessDifference,
   Connector,
   JoinerInput,
@@ -225,6 +232,31 @@ export const api = {
   connectors: () => request<Connector[]>("/workflows/connectors"),
   setConnector: (appId: number, status: "online" | "offline") =>
     post<Connector>(`/workflows/connectors/${appId}`, { status }),
+
+  // --- Access requests & RBAC ---------------------------------------------------------
+  accessRequests: (params: Record<string, string | number | undefined>) =>
+    request<Page<AccessRequestSummary>>(`/access-requests${query(params)}`),
+  accessRequest: (id: number) => request<AccessRequestDetail>(`/access-requests/${id}`),
+  createAccessRequest: (data: AccessRequestInput) =>
+    post<AccessRequestDetail>("/access-requests", data),
+  decideAccessRequest: (id: number, decision: "approved" | "rejected", comments: string) =>
+    post<AccessRequestDetail>(`/access-requests/${id}/decision`, { decision, comments }),
+  cancelAccessRequest: (id: number, reason: string) =>
+    post<AccessRequestDetail>(`/access-requests/${id}/cancel`, { reason }),
+  provisionAccessRequest: (id: number) =>
+    post<AccessRequestDetail>(`/access-requests/${id}/provision`),
+  roles: () => request<RoleInfo[]>("/rbac/roles"),
+  requestableGroups: () => request<CatalogGroup[]>("/rbac/groups"),
+  effectiveAccess: (employeeId: number) =>
+    request<EffectiveAccess>(`/rbac/employees/${employeeId}/effective-access`),
+  assignRole: (employeeId: number, roleId: number, reason: string) =>
+    post<void>(`/rbac/employees/${employeeId}/roles`, { role_id: roleId, reason }),
+  removeRole: (employeeId: number, roleId: number, reason: string) =>
+    request<void>(`/rbac/employees/${employeeId}/roles/${roleId}${query({ reason })}`, {
+      method: "DELETE",
+    }),
+  excessiveAccess: (highRiskOnly: boolean) =>
+    request<ExcessiveAccessRow[]>(`/rbac/excessive-access${query({ high_risk_only: String(highRiskOnly) })}`),
 };
 
 /** Kept for backwards compatibility with the Phase 1 health check. */

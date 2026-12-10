@@ -461,3 +461,108 @@ export interface MoverInput {
   manager_id: number | null;
   reason: string;
 }
+
+// --- Access requests & RBAC (Phase 9) -------------------------------------------------
+export type AccessRequestStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "cancelled"
+  | "fulfilled"
+  | "provisioning_failed"
+  | "policy_blocked";
+
+export interface AccessRequestSummary {
+  id: number;
+  employee_id: number;
+  employee_name: string;
+  employee_number: string;
+  group_id: number;
+  group_name: string;
+  application_name: string;
+  risk_level: string;
+  privileged: boolean;
+  request_type: "grant" | "revoke";
+  status: AccessRequestStatus;
+  current_stage: "manager" | "iam" | null;
+  required_stages: number;
+  justification: string;
+  requested_by_name: string | null;
+  created_at: string;
+  updated_at: string | null;
+  provisioned_at: string | null;
+}
+
+export interface ApprovalEntry {
+  stage: string;
+  decision: string;
+  comments: string | null;
+  approver_name: string | null;
+  decided_at: string;
+}
+
+export interface PolicyCheck {
+  check: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface AccessRequestDetail extends AccessRequestSummary {
+  approvals: ApprovalEntry[];
+  provisioning_error: string | null;
+  policy_checks: PolicyCheck[] | null;
+  workflow_id: number | null;
+  can_decide: boolean;
+  can_cancel: boolean;
+  can_provision: boolean;
+}
+
+export interface AccessRequestInput {
+  employee_id?: number;
+  group_id: number;
+  request_type: "grant" | "revoke";
+  justification: string;
+}
+
+export interface CatalogGroup {
+  group_id: number;
+  group_name: string;
+  application: string;
+  risk_level: string;
+  description: string | null;
+}
+
+export interface RoleInfo {
+  id: number;
+  name: string;
+  description: string | null;
+  departments: string[];
+  groups: GroupRef[];
+}
+
+export interface EffectiveGroup extends GroupRef {
+  basis: "role" | "approved_request" | "unexplained";
+  roles: string[];
+  entitlements: string[];
+}
+
+export interface EffectiveAccess {
+  employee_id: number;
+  employee_name: string;
+  department: string | null;
+  department_roles: string[];
+  assigned_roles: { role_id: number; name: string; reason: string | null; assigned_at: string }[];
+  actual: EffectiveGroup[];
+  missing: (GroupRef & { roles: string[] })[];
+  excess: EffectiveGroup[];
+  sod_conflicts: { rule: string; severity: string; entitlements: (string | null)[] }[];
+}
+
+export interface ExcessiveAccessRow extends GroupRef {
+  employee_id: number;
+  employee_name: string;
+  employee_number: string;
+  department: string | null;
+  employment_status: string;
+  reason: string;
+}

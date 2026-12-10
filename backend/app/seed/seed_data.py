@@ -169,6 +169,12 @@ def seed_database(db: Session) -> dict[str, int]:
     # Information Security and the employee account reports to that manager.
     users[2].employee_id = dept_heads[1].id
     users[3].employee_id = employees[7].id
+    # Every other department head also gets a Manager login (same demo password), so
+    # requests in any department have a line manager who can approve them.
+    for head in dept_heads:
+        if head.id != users[2].employee_id:
+            db.add(AppUser(email=head.email, full_name=head.name, role="Manager",
+                           password_hash=users[2].password_hash, employee_id=head.id))
     db.flush()
 
     # 3b. Simulated directory: OU tree and account state.
@@ -323,6 +329,7 @@ def seed_database(db: Session) -> dict[str, int]:
         group_id=groups[1].id,
         justification="Synthetic request for temporary admin troubleshooting.",
         status="approved",
+        required_stages=2,
     )
     req2 = AccessRequest(
         employee_id=employees[11].id,
@@ -330,6 +337,8 @@ def seed_database(db: Session) -> dict[str, int]:
         group_id=groups[3].id,
         justification="Synthetic request for quarterly finance reconciliation.",
         status="pending",
+        required_stages=2,
+        current_stage="manager",
     )
     db.add_all([req1, req2])
     db.flush()
@@ -339,9 +348,12 @@ def seed_database(db: Session) -> dict[str, int]:
             request_id=req1.id,
             approver_user_id=users[2].id,
             decision="approved",
+            stage="manager",
             comments="Approved in synthetic seed data.",
         )
     )
+    db.add(Approval(request_id=req1.id, approver_user_id=users[0].id, decision="approved",
+                    stage="iam", comments="Additional IAM approval (synthetic seed data)."))
 
     # 9. Tickets & AI Results
     t1 = Ticket(
