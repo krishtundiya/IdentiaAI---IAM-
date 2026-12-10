@@ -1,4 +1,4 @@
-# IDENTIA AI â€” Development Progress & Milestone Checklist
+# IDENTIA AI — Development Progress & Milestone Checklist
 
 ## Repository Inspection Findings (Phase 0)
 - **Workspace root:** `C:\Users\krish\OneDrive\IdentiaAI\IdentiaAI`
@@ -8,13 +8,13 @@
 
 ## Milestone Checklist
 
-- [x] **Phase 0 â€” Repository inspection & technical blueprint**
-- [x] **Phase 1 â€” Project scaffolding & local development environment**
+- [x] **Phase 0 — Repository inspection & technical blueprint**
+- [x] **Phase 1 — Project scaffolding & local development environment**
 - [x] **Phase 2 — Database models, migrations & synthetic seed data**
 - [x] **Phase 3 — Authentication, application users & backend RBAC**
 - [x] **Phase 4 — Application shell, dashboard & identity management** *(awaiting owner verification)*
 - [x] **Phase 5 — Simulated Active Directory administration** *(awaiting owner verification)*
-- [ ] **Phase 6 — IAM ticket management & AI ticket intelligence**
+- [x] **Phase 6 — IAM ticket management & AI ticket intelligence** *(awaiting owner verification)*
 - [ ] **Phase 7 — SOP knowledge base & RAG assistant**
 - [ ] **Phase 8 — JML workflow & provisioning simulation**
 - [ ] **Phase 9 — Access requests, RBAC & approval management**
@@ -30,12 +30,12 @@
 
 ## Phase Log
 
-### Phase 0 â€” Repository Inspection & Technical Blueprint
+### Phase 0 — Repository Inspection & Technical Blueprint
 - **Status:** Complete
 - **Completed:**
   - Created `AGENTS.md`, `README.md`, `docs/architecture.md`, `docs/database-schema.md`, `docs/decisions.md`, and `docs/development-progress.md`.
 
-### Phase 1 â€” Project Scaffolding & Local Development Environment
+### Phase 1 — Project Scaffolding & Local Development Environment
 - **Status:** Complete
 - **Completed:**
   - Added `.gitignore`, `.env.example`, and updated `README.md` with local run instructions.
@@ -83,3 +83,15 @@
 - **Evidence:** backend `pytest` — 81 passed; `ruff` clean; migration up/down/up + `alembic check` clean. Frontend `vitest` — 14 passed; `tsc` clean; `vite build` OK. Live smoke test on a fresh DB (NL search "Find inactive Finance users", inactive report).
 - **Not yet tested:** manual click-through in a real browser (please verify).
 - **Upgrading an existing local DB:** `python -m alembic upgrade head`, then `python -m app.seed.seed_data --reset --yes` to get OUs and account states.
+
+### Phase 6 — IAM ticket management & AI ticket intelligence
+- **Status:** Testing (implemented; pending owner verification)
+- **Branch:** `phase-6-ticket-intelligence` (built on `phase-5-directory-simulator`)
+- **Completed:**
+  - Schema (migration `5f11a59143c5`): ticket workflow fields (short description, reporter, assignee, escalation team/count, resolution/closure notes, timestamps); `ticket_comments`, `ticket_events`; AI result `model_name`, `needs_human_review`, `fallback_reason`, `requested_by_user_id`; `ticket_ai_feedback`.
+  - Ticket module: create (employees for themselves, managers for direct reports, staff for anyone), `IAM-1xxxxx` numbering, scoped list with search/status/category/priority/open/assigned-to-me filters, status workflow with allowed transitions, mandatory resolution notes, assignment to active staff, escalation tracking, public comments and staff-only work notes, full event history, audit events.
+  - AI ticket intelligence: provider interface with an offline deterministic **mock** provider and an optional **Gemini** provider; output validated against a strict schema; invented applications/SOP references removed; low confidence flagged for human review; automatic fallback to mock with the reason recorded; per-user rate limit; analyst accept/edit/reject feedback stored separately from the AI output.
+  - UI: ticket list with filters and "New ticket" form; ticket detail with workflow actions, assignment, escalation, conversation, history and an AI panel labelled "recommendation only".
+- **Evidence:** backend `pytest` — 110 passed; `ruff` clean; migration up/down/up + `alembic check` clean. Frontend `vitest` — 20 passed; `tsc` clean; `vite build` OK.
+- **Not yet tested:** live Gemini calls (no key used; covered with mocked HTTP responses); manual browser click-through (please verify).
+- **Upgrading an existing local DB:** `python -m alembic upgrade head`, then `python -m app.seed.seed_data --reset --yes` for the realistic ticket set.

@@ -15,6 +15,7 @@
 - **Phase 3 (authentication & backend RBAC):** complete.
 - **Phase 4 (dashboard & identity management):** implemented, awaiting verification.
 - **Phase 5 (simulated Active Directory):** implemented, awaiting verification. Directory Management is available to IAM Analyst and System Administrator accounts. Sign in at `http://localhost:5173` with a demo account. See [docs/security.md](docs/security.md) and [docs/api-documentation.md](docs/api-documentation.md).
+- **Phase 6 (IAM tickets & AI ticket intelligence):** implemented, awaiting verification. Works offline with the deterministic mock AI provider; set `AI_PROVIDER=gemini` and `GEMINI_API_KEY` to use Gemini. AI output is a suggestion only.
 
 ### Database, demo accounts and dev admin (synthetic, development only)
 ```powershell

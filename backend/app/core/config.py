@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,13 +23,23 @@ class Settings(BaseSettings):
     login_max_failures: int = 5
     login_lockout_seconds: int = 900
 
+    # AI: "mock" (default, offline, deterministic) or "gemini" (optional, needs a key).
     ai_provider: str = "mock"
-    llm_api_key: str = ""
+    gemini_api_key: str = Field(
+        default="", validation_alias=AliasChoices("GEMINI_API_KEY", "LLM_API_KEY")
+    )
+    gemini_model: str = "gemini-2.5-flash"
+    ai_timeout_seconds: float = 20.0
+    # If the external provider fails (no key, quota, timeout, bad output), use the mock
+    # provider and record why, instead of returning an error.
+    ai_fallback_to_mock: bool = True
+    ai_requests_per_minute: int = 20
 
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        populate_by_name=True,
     )
 
     @property

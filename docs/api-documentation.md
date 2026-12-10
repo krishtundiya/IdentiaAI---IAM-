@@ -1,4 +1,4 @@
-# IDENTIA AI — API (through Phase 5)
+# IDENTIA AI — API (through Phase 6)
 
 Base path `/api/v1`. Interactive docs: `http://localhost:8000/docs`. Errors: `{"error": "...", "message": "..."}`. Lists return `{items, total, limit, offset}` (`limit` 1–100).
 
@@ -21,7 +21,6 @@ Base path `/api/v1`. Interactive docs: `http://localhost:8000/docs`. Errors: `{"
 | `POST /employees` | Analyst, Admin | validated; `409` on duplicate number/email/AD username; audited |
 | `PATCH /employees/{id}` | Analyst, Admin | name, title, department, manager only (unknown fields → `422`); rejects reporting loops; audited with before/after |
 | `POST /access-requests/{id}/decision` | Manager, Analyst, Admin | `{decision: approved\|rejected, comments?}`; see ADR-009; does not provision |
-| `GET /tickets` | Analyst, Admin | read-only queue (full module in Phase 6) |
 | `GET /audit-logs?action=` | Admin | newest first |
 | `GET /admin/users` | Admin | application accounts (no hashes) |
 
@@ -46,3 +45,24 @@ All actions change local synthetic records; nothing contacts a real directory. E
 | `GET /directory/users/{id}/group-history` | added/removed events |
 | `GET /directory/ous` | flat list with `parent_id` and user counts |
 | `GET /directory/groups?search=&privileged=` / `GET /directory/groups/{id}/members` | |
+
+## IAM tickets (Phase 6)
+
+Scope: Analyst/Admin see all tickets; others see tickets for themselves, tickets they reported and (managers) their direct reports'. Out-of-scope tickets return `404`. All writes are audited and recorded in the ticket history.
+
+| Method & path | Who | Notes |
+| :--- | :--- | :--- |
+| `GET /tickets/meta` | any authenticated | categories, priorities, statuses, escalation teams, assignable staff (staff only), active AI provider |
+| `GET /tickets?search=&status=&category=&priority=&open_only=&assigned_to_me=` | scoped | paged |
+| `POST /tickets` | any authenticated | `{short_description, description, category?, priority?, employee_id?}`; non-staff only for themselves or direct reports |
+| `GET /tickets/{id}` | scoped | detail with `allowed_transitions`, comments, events (work notes hidden from non-staff) |
+| `PATCH /tickets/{id}` | Analyst, Admin | `short_description`, `category`, `priority` |
+| `POST /tickets/{id}/status` | Analyst, Admin | `{status, note?, resolution_notes?, closure_notes?}`; `409` for a disallowed transition; resolving needs notes (≥10 chars) |
+| `POST /tickets/{id}/assign` | Analyst, Admin | `{user_id}` (active staff) or `null` |
+| `POST /tickets/{id}/escalate` | Analyst, Admin | `{team, reason}` |
+| `POST /tickets/{id}/comments` | scoped | `{body, internal?}`; `internal` is staff-only; `409` on closed tickets |
+| `POST /tickets/{id}/analyze` | Analyst, Admin | runs the AI provider; returns a validated suggestion; rate limited (`429`); `502` only if the provider fails and fallback is disabled |
+| `GET /tickets/{id}/ai-results` | Analyst, Admin | newest first, with feedback |
+| `POST /tickets/{id}/ai-results/{rid}/feedback` | Analyst, Admin | `{decision: accepted\|edited\|rejected, notes?, edited_*?, apply_to_ticket?}`; once per result (`409`); `apply_to_ticket` copies category/priority only |
+
+Ticket statuses: `open → in_progress | pending_info | resolved`, `in_progress ↔ pending_info`, `escalated → in_progress | resolved`, `resolved → closed | in_progress` (reopen), `closed` is final. Escalation sets `escalated` from any non-final status.

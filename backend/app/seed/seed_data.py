@@ -37,7 +37,10 @@ from app.models import (
     SignInEvent,
     SodRule,
     Ticket,
+    TicketAIFeedback,
     TicketAIResult,
+    TicketComment,
+    TicketEvent,
     Workflow,
     WorkflowStep,
 )
@@ -306,15 +309,19 @@ def seed_database(db: Session) -> dict[str, int]:
         ticket_number="INC-SYN-1001",
         employee_id=employees[12].id,
         category="Account Unlock",
+        short_description="Locked out after password expiry",
         description="Synthetic user locked out after password expiry.",
+        reported_by_user_id=users[3].id,
         priority="high",
         status="open",
     )
     t2 = Ticket(
         ticket_number="REQ-SYN-1002",
         employee_id=employees[13].id,
-        category="Access Request",
+        category="Application Access",
+        short_description="DataPulse BI access",
         description="Synthetic request for DataPulse BI Standard User.",
+        reported_by_user_id=users[2].id,
         priority="medium",
         status="in_progress",
     )
@@ -354,15 +361,46 @@ def seed_database(db: Session) -> dict[str, int]:
         "Access Removal", "Application Access", "Provisioning Failure", "Access Modification",
     ]
     ticket_statuses = ["open", "in_progress", "resolved", "closed", "open", "escalated"]
+    ticket_texts = {
+        "Account Creation": ("New hire account needed",
+                             "New hire {num} starts on 2027-01-04 in {dept}. Please create an "
+                             "account; manager is {mgr}."),
+        "Password Reset": ("Password expired",
+                           "User {num} ({user}) forgot password after it expired. Identity "
+                           "verified by phone."),
+        "Account Unlock": ("Locked out after password change",
+                           "{user} is locked out after changing password and cannot work. "
+                           "Please unlock urgently."),
+        "Group Modification": ("Add user to reporting group",
+                               "Please add {num} to group DataPulse BI - Standard User because "
+                               "they need quarterly reports."),
+        "Access Removal": ("Remove access for mover",
+                           "Remove LedgerFlow access for {num}; they moved out of Finance."),
+        "Application Access": ("Need CloudVault access",
+                               "{num} needs access to CloudVault for a migration project."),
+        "Provisioning Failure": ("PulseHR provisioning failed",
+                                 "Provisioning to PulseHR failed for {num} with error "
+                                 "'ENT-409 entitlement already assigned'."),
+        "Access Modification": ("Change access after promotion",
+                                "Modify access for {user}: promoted to team lead, needs "
+                                "ServiceBridge approver role instead of standard user."),
+    }
     for n in range(18):
+        cat = ticket_categories[n % len(ticket_categories)]
+        emp = employees[20 + n]
+        short, text = ticket_texts[cat]
         db.add(
             Ticket(
                 ticket_number=f"INC-SYN-{1100 + n}",
-                employee_id=employees[20 + n].id,
-                category=ticket_categories[n % len(ticket_categories)],
-                description=f"Synthetic {ticket_categories[n % len(ticket_categories)].lower()} ticket.",
+                employee_id=emp.id,
+                category=cat,
+                short_description=short,
+                description=text.format(num=emp.employee_number, user=emp.ad_username,
+                                        dept=departments[n % len(departments)].name,
+                                        mgr=dept_heads[n % len(dept_heads)].name),
                 priority=rng.choice(["low", "medium", "high"]),
                 status=ticket_statuses[n % len(ticket_statuses)],
+                reported_by_user_id=users[1].id,
             )
         )
     wf_specs = [
@@ -499,7 +537,10 @@ def reset_database(db: Session) -> None:
         AccessReviewCampaign,
         WorkflowStep,
         Workflow,
+        TicketAIFeedback,
         TicketAIResult,
+        TicketComment,
+        TicketEvent,
         Ticket,
         Approval,
         AccessRequest,

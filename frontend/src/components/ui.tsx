@@ -114,6 +114,9 @@ const BADGE_STYLES: Record<string, string> = {
   escalated: "bg-rose-50 text-rose-700 ring-rose-600/20",
   privileged: "bg-rose-50 text-rose-700 ring-rose-600/20",
   added: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+  pending_info: "bg-amber-50 text-amber-800 ring-amber-600/20",
+  accepted: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+  edited: "bg-sky-50 text-sky-700 ring-sky-600/20",
 };
 
 /** Status labels always show text, never colour alone. */

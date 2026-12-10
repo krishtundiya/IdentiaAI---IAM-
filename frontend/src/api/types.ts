@@ -196,3 +196,109 @@ export interface ResetPasswordResult {
   must_change_password: boolean;
   password_last_set: string;
 }
+
+// --- Phase 6: IAM tickets ------------------------------------------------------------
+
+export interface Ticket {
+  id: number;
+  ticket_number: string;
+  employee_id: number;
+  short_description: string | null;
+  category: string;
+  priority: string;
+  status: string;
+  assigned_to_user_id: number | null;
+  escalated_to_team: string | null;
+  created_at: string;
+  updated_at: string | null;
+}
+
+export interface TicketComment {
+  id: number;
+  author_user_id: number | null;
+  author_name: string | null;
+  body: string;
+  is_internal: boolean;
+  created_at: string;
+}
+
+export interface TicketEvent {
+  id: number;
+  actor_user_id: number | null;
+  event_type: string;
+  from_value: string | null;
+  to_value: string | null;
+  note: string | null;
+  created_at: string;
+}
+
+export interface TicketDetail extends Ticket {
+  description: string;
+  employee_name: string;
+  employee_number: string;
+  reported_by_user_id: number | null;
+  reported_by_name: string | null;
+  assigned_to_name: string | null;
+  escalation_count: number;
+  resolution_notes: string | null;
+  closure_notes: string | null;
+  resolved_at: string | null;
+  closed_at: string | null;
+  allowed_transitions: string[];
+  comments: TicketComment[];
+  events: TicketEvent[];
+}
+
+export interface TicketMeta {
+  categories: string[];
+  priorities: string[];
+  statuses: string[];
+  escalation_teams: string[];
+  assignees: { id: number; full_name: string; role: string }[];
+  ai_provider: string;
+}
+
+export interface TicketAnalysis {
+  category: string;
+  affected_application: string | null;
+  extracted_identifiers: { employee_numbers: string[]; emails: string[]; usernames: string[] };
+  missing_information: string[];
+  recommended_priority: string;
+  troubleshooting_steps: string[];
+  sop_references: { chunk_id: number; document_id: number; title: string }[];
+  escalation_team: string;
+  suggested_resolution_note: string;
+  confidence: number;
+  rationale: string;
+}
+
+export interface AIFeedback {
+  decision: "accepted" | "edited" | "rejected";
+  notes: string | null;
+  edited_fields: Record<string, string>;
+  applied_to_ticket: boolean;
+  analyst_user_id: number | null;
+  created_at: string;
+}
+
+export interface AIResult {
+  id: number;
+  provider: string;
+  model_name: string | null;
+  created_at: string;
+  needs_human_review: boolean;
+  fallback_reason: string | null;
+  label: string;
+  analysis: TicketAnalysis;
+  feedback: AIFeedback | null;
+}
+
+export interface FeedbackInput {
+  decision: "accepted" | "edited" | "rejected";
+  notes?: string;
+  edited_category?: string;
+  edited_priority?: string;
+  edited_escalation_team?: string;
+  edited_resolution_note?: string;
+  apply_to_ticket?: boolean;
+}

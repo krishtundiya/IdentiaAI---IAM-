@@ -30,7 +30,10 @@ from app.models.workflow import (
     AccessRequest,
     Approval,
     Ticket,
+    TicketAIFeedback,
     TicketAIResult,
+    TicketComment,
+    TicketEvent,
     Workflow,
     WorkflowStep,
 )
@@ -57,7 +60,10 @@ __all__ = [
     "SignInEvent",
     "SodRule",
     "Ticket",
+    "TicketAIFeedback",
     "TicketAIResult",
+    "TicketComment",
+    "TicketEvent",
     "Workflow",
     "WorkflowStep",
 ]

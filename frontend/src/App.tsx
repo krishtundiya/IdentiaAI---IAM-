@@ -12,6 +12,8 @@ import { IdentityFormPage } from "./pages/identities/IdentityFormPage";
 import { IdentityListPage } from "./pages/identities/IdentityListPage";
 import { LoginPage } from "./pages/LoginPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { TicketDetailPage } from "./pages/tickets/TicketDetailPage";
+import { TicketListPage } from "./pages/tickets/TicketListPage";
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, ready, signedOut } = useAuth();
@@ -65,10 +67,8 @@ export function AppRoutes() {
                   </RequirePermission>
                 }
               />
-              <Route
-                path="/tickets"
-                element={<PlaceholderPage title="IAM Ticket Intelligence" phase="Phase 6" />}
-              />
+              <Route path="/tickets" element={<TicketListPage />} />
+              <Route path="/tickets/:id" element={<TicketDetailPage />} />
               <Route
                 path="/workflows"
                 element={<PlaceholderPage title="JML Workflows" phase="Phase 8" />}

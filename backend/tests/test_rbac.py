@@ -16,7 +16,7 @@ def test_unauthenticated_requests_are_rejected(client):
 
 def test_employee_cannot_reach_admin_or_staff_endpoints(client, login):
     h = login("employee")
-    for path in ("/audit-logs", "/admin/users", "/tickets"):
+    for path in ("/audit-logs", "/admin/users"):
         assert client.get(f"{API}{path}", headers=h).status_code == 403
     assert client.post(f"{API}/employees", json=NEW_EMP, headers=h).status_code == 403
     assert client.patch(f"{API}/employees/1", json={"name": "x"}, headers=h).status_code == 403

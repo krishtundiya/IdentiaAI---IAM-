@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, func
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, false, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -64,10 +64,75 @@ class Ticket(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    short_description: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    reported_by_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("app_users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    assigned_to_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("app_users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    escalated_to_team: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    escalation_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0",
+                                                  nullable=False)
+    resolution_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    closure_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     ai_results: Mapped[list["TicketAIResult"]] = relationship(
         back_populates="ticket", cascade="all, delete-orphan"
     )
+    comments: Mapped[list["TicketComment"]] = relationship(
+        back_populates="ticket", cascade="all, delete-orphan", order_by="TicketComment.id"
+    )
+    events: Mapped[list["TicketEvent"]] = relationship(
+        back_populates="ticket", cascade="all, delete-orphan", order_by="TicketEvent.id"
+    )
+
+
+class TicketComment(Base):
+    __tablename__ = "ticket_comments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    ticket_id: Mapped[int] = mapped_column(
+        ForeignKey("tickets.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    author_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("app_users.id", ondelete="SET NULL"), nullable=True
+    )
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    # Internal work notes are visible to IAM staff only.
+    is_internal: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(),
+                                              nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    ticket: Mapped["Ticket"] = relationship(back_populates="comments")
+
+
+class TicketEvent(Base):
+    """Ticket-specific history (status changes, assignment, escalation, AI runs)."""
+
+    __tablename__ = "ticket_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    ticket_id: Mapped[int] = mapped_column(
+        ForeignKey("tickets.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    actor_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("app_users.id", ondelete="SET NULL"), nullable=True
+    )
+    event_type: Mapped[str] = mapped_column(String(60), nullable=False)
+    from_value: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    to_value: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    ticket: Mapped["Ticket"] = relationship(back_populates="events")
 
 
 class TicketAIResult(Base):
@@ -84,8 +149,42 @@ class TicketAIResult(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    model_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    needs_human_review: Mapped[bool] = mapped_column(Boolean, default=False,
+                                                     server_default=false(), nullable=False)
+    fallback_reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    requested_by_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("app_users.id", ondelete="SET NULL"), nullable=True
+    )
 
     ticket: Mapped["Ticket"] = relationship(back_populates="ai_results")
+    feedback: Mapped["TicketAIFeedback | None"] = relationship(
+        back_populates="ai_result", cascade="all, delete-orphan", uselist=False
+    )
+
+
+class TicketAIFeedback(Base):
+    """The analyst's decision on an AI suggestion, stored apart from the AI output."""
+
+    __tablename__ = "ticket_ai_feedback"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    ai_result_id: Mapped[int] = mapped_column(
+        ForeignKey("ticket_ai_results.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
+    analyst_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("app_users.id", ondelete="SET NULL"), nullable=True
+    )
+    decision: Mapped[str] = mapped_column(String(20), nullable=False)  # accepted/edited/rejected
+    edited_fields_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    applied_to_ticket: Mapped[bool] = mapped_column(Boolean, default=False,
+                                                    server_default=false(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    ai_result: Mapped["TicketAIResult"] = relationship(back_populates="feedback")
 
 
 class Workflow(Base):

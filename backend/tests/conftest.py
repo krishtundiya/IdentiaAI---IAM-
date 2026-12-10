@@ -6,6 +6,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.core.database import Base, get_db
 from app.main import app
+from app.core.rate_limit import reset_rate_limits
 from app.seed.seed_data import DEMO_PASSWORDS, seed_database
 from app.services.auth_service import reset_login_throttle
 
@@ -43,6 +44,7 @@ def client(session_factory):
 
     app.dependency_overrides[get_db] = _get_db
     reset_login_throttle()
+    reset_rate_limits()
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

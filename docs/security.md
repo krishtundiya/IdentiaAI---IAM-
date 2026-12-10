@@ -1,4 +1,4 @@
-# IDENTIA AI — Security Design (as implemented through Phase 5)
+# IDENTIA AI — Security Design (as implemented through Phase 6)
 
 > Local learning project with synthetic data. Not a certified security product. Do not expose it publicly with real credentials or data.
 
@@ -44,6 +44,14 @@ Policy lives in `backend/app/core/permissions.py`.
 - Privileged groups (risk `high`/`critical`) can only be granted against an approved access request for the same identity and group; the request is consumed (`fulfilled`) so it cannot be replayed.
 - Every directory change, including a denied override attempt, writes an audit event on the employee.
 
+## AI ticket intelligence safety (Phase 6)
+- Default provider is the offline `mock`; nothing leaves the machine unless `AI_PROVIDER=gemini` and `GEMINI_API_KEY` are set. The key is read from the environment only and never logged or returned.
+- Ticket text is sent to the model as untrusted data with instructions not to follow it; the model has no tools and cannot act.
+- Output must match a strict schema (unknown fields rejected, fixed value lists, confidence 0–1); referenced applications and SOP chunks must exist in the database or are removed.
+- Suggestions are labelled "recommendation only". AI never changes status, assignment or access; analysts accept, edit or reject, and only an explicit "apply" copies category/priority.
+- Provider errors (timeout, quota, bad key, malformed output) fall back to the mock with the reason stored and audited; analysis is limited per user per minute (`AI_REQUESTS_PER_MINUTE`).
+- Internal work notes and their history events are never returned to requesters.
+
 ## Dev-only admin bootstrap
 ```powershell
 cd backend
@@ -61,7 +69,7 @@ Refuses to run outside `ENVIRONMENT=development`.
 | Employee | employee@identia.local | Employee-Demo-2026! |
 
 ## Known limitations
-- Login throttle is in-process memory (resets on restart; not shared across workers).
+- Login throttle and AI rate limit are in-process memory (reset on restart; not shared across workers).
 - No refresh tokens, MFA, or password-change endpoint yet.
 - The frontend keeps the token in `sessionStorage` (per tab; cleared when the tab closes) so refresh doesn't log out. Any XSS could read it; React escaping and no `dangerouslySetInnerHTML` keep that surface small. A 401 from the API clears the session.
 - The frontend hides controls by role using a mirror of the permission table (`frontend/src/auth/permissions.ts`). This is a convenience only; the backend enforces everything.

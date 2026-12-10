@@ -65,3 +65,19 @@ This document records key technical decisions and explains *why* they were made 
 ## ADR-016: Natural-language directory search is a regex allowlist
 - **Decision:** No LLM is involved in Phase 5. A small set of intents (inactive, locked, disabled, privileged, group members, plus an optional department) is recognised with regular expressions and mapped to the existing structured filters.
 - **Why:** Deterministic, testable and safe: user text never reaches SQL or code. An AI provider can later propose the same structured filters, still validated by this code.
+
+## ADR-017: AI providers produce text; the service decides what is valid
+- **Decision:** A provider (`mock` or `gemini`) only returns a JSON string. `ticket_ai_service` parses it into the strict `TicketAnalysis` schema (`extra="forbid"`, fixed category/priority/team lists, confidence 0–1), removes applications and SOP references that don't exist in the database, and flags confidence < 0.6 or "Other IAM Incident" for human review. On any provider or validation failure it falls back to the mock provider and records why (or returns `502` if `AI_FALLBACK_TO_MOCK=false`).
+- **Why:** The model can't invent actions, values or sources, and the app works fully offline. The mock is deterministic, so tests and demos are repeatable.
+
+## ADR-018: AI never changes ticket state
+- **Decision:** Analysis results are stored as read-only records labelled "recommendation only". Only an analyst's feedback (accept/edit/reject) can copy the **category and priority** to the ticket, and only when they tick "apply". Status, assignment and access are never changed by AI.
+- **Why:** Human-in-the-loop for every operational decision; the stored AI output stays unchanged so its accuracy can be measured against analyst feedback.
+
+## ADR-019: Gemini over direct HTTPS, no SDK
+- **Decision:** The Gemini provider calls the `generateContent` REST endpoint with `httpx` (already a dependency), JSON response mode, the key in the `x-goog-api-key` header and a configurable timeout. Ticket text is wrapped as untrusted data in the prompt.
+- **Why:** No extra dependency; errors (timeout, 429 quota, 401/403 key, malformed body) map to clear fallback reasons and are testable with `httpx.MockTransport`.
+
+## ADR-020: Requesters can see their tickets; work notes stay internal
+- **Decision:** `GET /tickets` is open to every signed-in user but scoped: staff see all; others see tickets for themselves, tickets they reported, and (managers) their direct reports'. Internal work notes and their history events are hidden from non-staff. Only staff change status, assign, escalate or run AI.
+- **Why:** A ticket system is useless if requesters can't follow their own tickets, while triage notes may contain sensitive investigation details.

@@ -1,4 +1,9 @@
 import type {
+  AIResult,
+  FeedbackInput,
+  Ticket,
+  TicketDetail,
+  TicketMeta,
   DashboardSummary,
   DirectoryGroup,
   DirectoryUser,
@@ -150,6 +155,35 @@ export const api = {
   ) => post<{ membership_id: number; status: string }>(`/directory/users/${id}/groups`, data),
   directoryRemoveGroup: (id: number, groupId: number, reason: string) =>
     post<void>(`/directory/users/${id}/groups/${groupId}/remove`, { reason }),
+
+  // --- IAM tickets --------------------------------------------------------------------
+  ticketMeta: () => request<TicketMeta>("/tickets/meta"),
+  tickets: (params: Record<string, string | number | boolean | undefined>) =>
+    request<Page<Ticket>>(`/tickets${query(params)}`),
+  ticket: (id: number) => request<TicketDetail>(`/tickets/${id}`),
+  createTicket: (data: {
+    employee_id?: number;
+    short_description: string;
+    description: string;
+    category?: string;
+    priority?: string;
+  }) => post<TicketDetail>("/tickets", data),
+  updateTicket: (id: number, data: { short_description?: string; category?: string; priority?: string }) =>
+    request<TicketDetail>(`/tickets/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  ticketStatus: (
+    id: number,
+    data: { status: string; note?: string; resolution_notes?: string; closure_notes?: string },
+  ) => post<TicketDetail>(`/tickets/${id}/status`, data),
+  ticketAssign: (id: number, userId: number | null) =>
+    post<TicketDetail>(`/tickets/${id}/assign`, { user_id: userId }),
+  ticketEscalate: (id: number, team: string, reason: string) =>
+    post<TicketDetail>(`/tickets/${id}/escalate`, { team, reason }),
+  ticketComment: (id: number, body: string, internal: boolean) =>
+    post<TicketDetail>(`/tickets/${id}/comments`, { body, internal }),
+  ticketAnalyze: (id: number) => post<AIResult>(`/tickets/${id}/analyze`),
+  ticketAIResults: (id: number) => request<AIResult[]>(`/tickets/${id}/ai-results`),
+  ticketFeedback: (id: number, resultId: number, data: FeedbackInput) =>
+    post<AIResult>(`/tickets/${id}/ai-results/${resultId}/feedback`, data),
 };
 
 /** Kept for backwards compatibility with the Phase 1 health check. */
