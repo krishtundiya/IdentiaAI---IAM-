@@ -50,6 +50,7 @@ from app.models import (
     Workflow,
     WorkflowStep,
 )
+from app.services.audit_service import record_audit
 
 SEED_RNG_VALUE = 20261207
 
@@ -568,15 +569,9 @@ def seed_database(db: Session) -> dict[str, int]:
     req2.created_at = ts - timedelta(days=6)
 
     # 15. Audit Log
-    db.add(
-        AuditLog(
-            actor_user_id=users[0].id,
-            action="seed_database",
-            target_type="system",
-            target_id="initial",
-            details_json=json.dumps({"synthetic": True, "employees_seeded": len(employees)}),
-        )
-    )
+    record_audit(db, actor_user_id=users[0].id, action="seed_database", target_type="system",
+                 target_id="initial",
+                 details={"synthetic": True, "employees_seeded": len(employees)})
 
     db.commit()
 
@@ -679,7 +674,10 @@ def seed_database(db: Session) -> dict[str, int]:
     weekend = ts - timedelta(days=(ts.weekday() - 5) % 7 or 7)
     log = db.scalar(select(AuditLog).where(AuditLog.action == "access_provisioned")
                     .order_by(AuditLog.id.desc()))
-    log.created_at = weekend.replace(hour=2, minute=14, second=0)
+    from app.services.audit_service import audit_maintenance
+
+    with audit_maintenance(db):  # seed-only backdating of the synthetic scenario
+        log.created_at = weekend.replace(hour=2, minute=14, second=0)
     db.commit()
 
     from app.services import risk_service
@@ -688,7 +686,15 @@ def seed_database(db: Session) -> dict[str, int]:
 
 
 def reset_database(db: Session) -> None:
-    """Wipe all seeded tables in reverse dependency order."""
+    """Wipe all seeded tables in reverse dependency order (development only)."""
+    from app.services.audit_service import audit_maintenance
+
+    with audit_maintenance(db):
+        _wipe(db)
+    db.commit()
+
+
+def _wipe(db: Session) -> None:
     for model in (
         RevokedToken,
         AuditLog,
@@ -728,7 +734,6 @@ def reset_database(db: Session) -> None:
             # Self-referencing RESTRICT FK: detach children before deleting the tree.
             db.execute(update(OrganizationalUnit).values(parent_id=None))
         db.execute(delete(model))
-    db.commit()
 
 
 def main() -> None:

@@ -4,6 +4,10 @@ import type {
   AccessRequestDetail,
   AccessRequestInput,
   AccessRequestSummary,
+  AuditEntry,
+  AuditEntryDetail,
+  AuditFacets,
+  AuditFilters,
   CampaignDetail,
   CampaignInput,
   CampaignSummary,
@@ -37,6 +41,9 @@ import type {
   NLSearchResult,
   OrgUnit,
   Page,
+  ReportFilters,
+  ReportInfo,
+  ReportResult,
   RequestSummary,
   ResetPasswordResult,
   ReviewItem,
@@ -328,6 +335,18 @@ export const api = {
     request<RiskFinding[]>(`/analytics/findings${query(params)}`),
   setRiskFindingStatus: (id: number, status: "open" | "investigating" | "dismissed", note: string) =>
     post<RiskFinding>(`/analytics/findings/${id}/status`, { status, note }),
+
+  // --- Audit & reports ----------------------------------------------------------------
+  auditLogs: (filters: AuditFilters, limit: number, offset: number) =>
+    request<Page<AuditEntry>>(`/audit-logs${query({ ...filters, limit, offset })}`),
+  auditLog: (id: number) => request<AuditEntryDetail>(`/audit-logs/${id}`),
+  auditFacets: () => request<AuditFacets>("/audit-logs/facets"),
+  exportAuditLogs: (filters: AuditFilters) => download(`/audit-logs/export${query(filters)}`, "audit-log.csv"),
+  reports: () => request<ReportInfo[]>("/reports"),
+  report: (id: string, filters: ReportFilters, limit: number, offset: number) =>
+    request<ReportResult>(`/reports/${id}${query({ ...filters, limit, offset })}`),
+  exportReport: (id: string, filters: ReportFilters) =>
+    download(`/reports/${id}/export${query(filters)}`, `${id}.csv`),
 };
 
 /** Kept for backwards compatibility with the Phase 1 health check. */

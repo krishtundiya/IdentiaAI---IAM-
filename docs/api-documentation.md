@@ -21,7 +21,7 @@ Base path `/api/v1`. Interactive docs: `http://localhost:8000/docs`. Errors: `{"
 | `POST /employees` | Analyst, Admin | validated; `409` on duplicate number/email/AD username; audited |
 | `PATCH /employees/{id}` | Analyst, Admin | name, title, department, manager only (unknown fields → `422`); rejects reporting loops; audited with before/after |
 | `POST /access-requests/{id}/decision` | Manager, Analyst, Admin | `{decision: approved\|rejected, comments?}`; see ADR-009; does not provision |
-| `GET /audit-logs?action=` | Admin | newest first |
+| `GET /audit-logs` | Admin | see "Audit log (Phase 12)" |
 | `GET /admin/users` | Admin | application accounts (no hashes) |
 
 ## Directory simulator (Phase 5) — Analyst, Admin only
@@ -164,3 +164,29 @@ All endpoints need `security:analytics`. Listing endpoints evaluate the rules fi
 | `POST /analytics/identities/{employee_id}/summary` | AI explanation `{summary, cited_rules, provider, fallback_reason, score, level}`; `score` is the rules' score; rate limited (429) |
 | `GET /analytics/findings?status=unresolved\|open\|investigating\|dismissed\|resolved\|all&rule_id=&severity=` | findings with evidence and recommended investigation |
 | `POST /analytics/findings/{id}/status` | `{status: open\|investigating\|dismissed, note}` (note ≥ 3 chars); 409 if resolved; 403 on your own finding |
+
+## Audit log (Phase 12) — Admin
+
+Entries are append-only: there are no update or delete endpoints (`PUT`/`PATCH`/`DELETE` → `405`).
+
+| Method & path | Notes |
+| :--- | :--- |
+| `GET /audit-logs?q=&action=&actor_user_id=&target_type=&target_id=&employee_id=&result=success\|failure\|denied&related_type=access_request\|ticket\|workflow&related_id=&date_from=&date_to=&limit=&offset=` | newest first; `action` is exact, or a prefix ending in `*` (e.g. `ticket_*`); `q` searches action, target id and details (wildcards are literal); dates are inclusive (`422` if `date_from` > `date_to`) |
+| `GET /audit-logs/facets` | distinct actions, target types, results, related types and actors for filter lists |
+| `GET /audit-logs/{id}` | entry with actor, previous/new state, details, and up to 20 other entries for the same target and the same related record |
+| `GET /audit-logs/export?<same filters>` | CSV (max 10,000 rows, else `422`); audited as `audit_exported` |
+
+Each entry: `id, created_at, actor_user_id, actor_name, actor_email, actor_role, action, result, target_type, target_id, employee_id, employee_name, employee_number, related_type, related_id, before, after, details`.
+
+## Reports (Phase 12)
+
+Managers (`report:view`) see team reports limited to their direct reports; Analysts and Admins (`report:view_all`) see all reports organisation-wide. Employees get `403`; a report a role may not run returns `404`.
+
+| Method & path | Notes |
+| :--- | :--- |
+| `GET /reports` | reports available to the caller: id, title, description, columns, supported filters, status options, scope |
+| `GET /reports/{id}?department_id=&status=&date_from=&date_to=&limit=&offset=` | `{columns, rows, total, generated_at, scope}`; `limit` ≤ 500 |
+| `GET /reports/{id}/export?<same filters>` | CSV with the same columns and rows as the view (no paging); audited as `report_exported` |
+
+Report ids: `identity_inventory`*, `application_access`, `group_membership`*, `pending_access_requests`*, `provisioning_failures`, `ticket_status`, `access_review_completion`, `sod_conflicts`, `risk_events`, `jml_workflows` (* also available to managers, team-scoped).
+

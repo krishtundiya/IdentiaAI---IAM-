@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -10,6 +10,7 @@ from app.core.database import get_db
 from app.core.permissions import Permission, role_has_permission
 from app.core.security import TokenError
 from app.models import AppUser
+from app.services.audit_service import record_audit
 from app.services.auth_service import resolve_user_from_token
 
 _bearer = HTTPBearer(auto_error=False)
@@ -46,8 +47,15 @@ def get_current_user(ctx: AuthContext = Depends(get_auth_context)) -> AppUser:
 def require_permission(*permissions: Permission):
     """Dependency factory: the user must hold at least one of the permissions."""
 
-    def checker(user: AppUser = Depends(get_current_user)) -> AppUser:
+    def checker(request: Request, user: AppUser = Depends(get_current_user),
+                db: Session = Depends(get_db)) -> AppUser:
         if not any(role_has_permission(user.role, p) for p in permissions):
+            # Refused attempts are part of the audit trail (who tried what).
+            record_audit(db, actor_user_id=user.id, action="access_denied",
+                         target_type="endpoint", target_id=request.url.path[:80],
+                         details={"method": request.method, "role": user.role,
+                                  "required": [p.value for p in permissions]})
+            db.commit()
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions."
             )

@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from "./auth/AuthContext";
 import type { Permission } from "./auth/permissions";
 import { Layout } from "./components/Layout";
 import { Loading } from "./components/ui";
+import { AuditReportsPage } from "./pages/audit/AuditReportsPage";
 import { AnalyticsPage } from "./pages/analytics/AnalyticsPage";
 import { RiskIdentityPage } from "./pages/analytics/RiskIdentityPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -147,7 +148,11 @@ export function AppRoutes() {
               />
               <Route
                 path="/audit"
-                element={<PlaceholderPage title="Audit & Reports" phase="Phase 12" />}
+                element={
+                  <RequirePermission permission="report:view">
+                    <AuditReportsPage />
+                  </RequirePermission>
+                }
               />
               <Route
                 path="/admin"

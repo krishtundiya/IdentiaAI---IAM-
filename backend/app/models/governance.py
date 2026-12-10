@@ -173,3 +173,14 @@ class AuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False, index=True
     )
+    # Phase 12: consistent audit fields (derived centrally by audit_service.record_audit).
+    result: Mapped[str] = mapped_column(
+        String(20), default="success", server_default="success", nullable=False, index=True
+    )  # success / failure / denied
+    before_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    after_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # The request, ticket or workflow this action belongs to.
+    related_type: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
+    related_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    # The workforce identity the action concerns (no FK: audit rows never change).
+    employee_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)

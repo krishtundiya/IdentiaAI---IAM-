@@ -802,3 +802,85 @@ export interface RiskSummary {
   level: RiskLevel;
   disclaimer: string;
 }
+
+// --- Audit & reports (Phase 12) -----------------------------------------------------------
+
+export interface AuditEntry {
+  id: number;
+  created_at: string;
+  actor_user_id: number | null;
+  actor_name: string | null;
+  actor_email: string | null;
+  actor_role: string | null;
+  action: string;
+  result: "success" | "failure" | "denied";
+  target_type: string;
+  target_id: string;
+  employee_id: number | null;
+  employee_name: string | null;
+  employee_number: string | null;
+  related_type: string | null;
+  related_id: string | null;
+  before: unknown;
+  after: unknown;
+  details: Record<string, unknown> | null;
+}
+
+export interface AuditEntryDetail extends AuditEntry {
+  entity_history: AuditEntry[];
+  related_history: AuditEntry[];
+}
+
+export interface AuditFacets {
+  actions: string[];
+  target_types: string[];
+  results: string[];
+  related_types: string[];
+  actors: { id: number; name: string; email: string }[];
+}
+
+export type AuditFilters = Partial<{
+  q: string;
+  action: string;
+  actor_user_id: string;
+  target_type: string;
+  target_id: string;
+  employee_id: string;
+  result: string;
+  related_type: string;
+  related_id: string;
+  date_from: string;
+  date_to: string;
+}>;
+
+export interface ReportColumn {
+  key: string;
+  label: string;
+}
+
+export interface ReportInfo {
+  id: string;
+  title: string;
+  description: string;
+  columns: ReportColumn[];
+  filters: string[];
+  status_options: string[];
+  date_label: string | null;
+  notes: string[];
+  scope: string;
+}
+
+export interface ReportResult {
+  id: string;
+  title: string;
+  description: string;
+  scope: string;
+  columns: ReportColumn[];
+  generated_at: string;
+  total: number;
+  rows: Record<string, unknown>[];
+  limit: number;
+  offset: number;
+}
+
+export type ReportFilters = Partial<{ department_id: string; status: string; date_from: string; date_to: string }>;

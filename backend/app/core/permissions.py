@@ -40,6 +40,10 @@ class Permission(StrEnum):
     CERTIFICATION_MANAGE = "certification:manage"
     # Identity risk analytics (scores, findings, triage, AI explanations).
     SECURITY_ANALYTICS = "security:analytics"
+    # Reports: managers get team-scoped reports (their direct reports only); IAM staff get
+    # every report across the organisation. The audit log itself stays AUDIT_VIEW (admin).
+    REPORT_VIEW = "report:view"
+    REPORT_VIEW_ALL = "report:view_all"
 
 
 _EMPLOYEE = {
@@ -50,6 +54,7 @@ _EMPLOYEE = {
 _MANAGER = _EMPLOYEE | {
     Permission.EMPLOYEE_READ_REPORTS,
     Permission.REQUEST_APPROVE_STANDARD,
+    Permission.REPORT_VIEW,
 }
 _ANALYST = _EMPLOYEE | {
     Permission.EMPLOYEE_READ_ALL,
@@ -64,6 +69,8 @@ _ANALYST = _EMPLOYEE | {
     Permission.REQUEST_FULFIL,
     Permission.CERTIFICATION_MANAGE,
     Permission.SECURITY_ANALYTICS,
+    Permission.REPORT_VIEW,
+    Permission.REPORT_VIEW_ALL,
 }
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {

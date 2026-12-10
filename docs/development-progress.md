@@ -20,7 +20,7 @@
 - [x] **Phase 9 — Access requests, RBAC & approval management** *(awaiting owner verification)*
 - [x] **Phase 10 — Access certification & SoD conflict detection** *(awaiting owner verification)*
 - [x] **Phase 11 — Security analytics & risk scoring** *(awaiting owner verification)*
-- [ ] **Phase 12 — Audit, reports & exports**
+- [x] **Phase 12 — Audit, reports & exports** *(awaiting owner verification)*
 - [ ] **Phase 13 — Integration testing, security review & hardening**
 - [ ] **Phase 14 — Documentation, GitHub portfolio & demonstration**
 
@@ -171,3 +171,18 @@
 - **Evidence:** backend `pytest` — 261 passed; `ruff` clean; migration up/down/up + `alembic check` clean. Frontend `vitest` — 43 passed; `tsc` clean; `vite build` OK.
 - **Not yet tested:** manual browser click-through (please verify).
 - **Upgrading an existing local DB:** `python -m alembic upgrade head`, then `python -m app.seed.seed_data --reset --yes`.
+
+### Phase 12 — Audit, reports & exports
+- **Status:** Testing (implemented; pending owner verification)
+- **Branch:** `phase-12-audit-reports` (built on `phase-11-security-analytics`)
+- **Completed:**
+  - Audit model (migration `b3e8f1c2d905`): `audit_logs` gains result, previous/new state, related request/ticket/workflow and affected identity; existing rows are backfilled. All derived centrally in `record_audit`.
+  - Append-only: no update/delete API; ORM guard plus SQLite triggers reject changes; the dev seed/reset uses an explicit maintenance path.
+  - Coverage: permission refusals (`access_denied`) and audit/report exports are now audited, alongside the existing login, identity, directory, ticket, AI, knowledge, workflow, request, certification, SoD and risk events.
+  - Audit search (Admin): free text, action (exact or prefix), actor, target, identity, result, related record, inclusive date range; entry detail with before/after and entity/related history; CSV export of the filtered set.
+  - Ten reports with CSV export: identity inventory, application access inventory, group membership (with basis), pending access requests, provisioning failures (from the audit trail, with current status), tickets by category and status, access review completion, SoD conflicts, risk events, JML workflows. Filters: department, status, date range. Managers get team-scoped identity, membership and pending-request reports; staff get all.
+  - UI: Audit & Reports page (report list, filters, paged table, CSV export; Admin-only Audit log tab with filters, detail panel and export). Hidden from employees.
+- **Evidence:** backend `pytest` — 294 passed; `ruff` clean; migration up/down/up + `alembic check` clean (also on a seeded DB). Frontend `vitest` — 47 passed; `tsc` clean; `vite build` OK.
+- **Not yet tested:** manual browser click-through (please verify).
+- **Upgrading an existing local DB:** `python -m alembic upgrade head`, then `python -m app.seed.seed_data --reset --yes`.
+

@@ -129,6 +129,9 @@ const BADGE_STYLES: Record<string, string> = {
   overdue: "bg-rose-50 text-rose-700 ring-rose-600/20",
   provisioning_failed: "bg-rose-50 text-rose-700 ring-rose-600/20",
   policy_blocked: "bg-rose-50 text-rose-700 ring-rose-600/20",
+  success: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+  failure: "bg-rose-50 text-rose-700 ring-rose-600/20",
+  denied: "bg-amber-50 text-amber-800 ring-amber-600/20",
   dismissed: "bg-slate-100 text-slate-700 ring-slate-500/20",
   none: "bg-slate-100 text-slate-700 ring-slate-500/20",
 };

@@ -32,7 +32,9 @@ Policy lives in `backend/app/core/permissions.py`.
 | Decide certification items | | assigned items | assigned items | assigned items |
 | Create / change SoD rules, accept SoD risk | | | | ✅ |
 | Manage policies (defined; endpoints later) | | | | ✅ |
-| View audit logs | | | | ✅ |
+| View, search and export audit logs | | | | ✅ |
+| Team reports (identity inventory, group membership, pending requests) — direct reports only | | ✅ | ✅ (all) | ✅ (all) |
+| All other reports and exports | | | ✅ | ✅ |
 | List application users | | | | ✅ |
 | Organisation dashboard | | | ✅ | ✅ |
 | Identity audit history | | | ✅ | ✅ |
@@ -92,6 +94,14 @@ Policy lives in `backend/app/core/permissions.py`.
 - AI explanations are validated: output citing rules that did not trigger, stating numbers not in the evidence, or adding fields is discarded and the offline template is used. AI never sets or changes a score.
 - Triage (investigating / dismissed) needs a note, is audited, and does not lower the score; analysts cannot triage findings about their own identity.
 - Analytics is limited to IAM Analysts and System Administrators; AI summaries are rate limited.
+
+## Audit trail and reports (Phase 12)
+- Audit entries are append-only. There is no API to change or delete them; the ORM rejects updates/deletes of `AuditLog` rows, and on SQLite the triggers `audit_logs_no_update` / `audit_logs_no_delete` make the database reject them too. Only the development seed/reset path lifts this (`audit_maintenance`).
+- Every entry records actor, action, target, result (`success` / `failure` / `denied`), previous and new state where the action changes something, the related request/ticket/workflow, the affected identity and metadata. These are derived centrally in `record_audit`, so all modules are consistent.
+- Permission refusals (`access_denied`, with the endpoint, role and required permission) are audited, as are audit and report exports (filters and row counts).
+- Audit search and export are System Administrator only. Reports are role-restricted on the server: managers can run only team reports and every row (on screen and in CSV) is limited to identities they may see; staff-only and unknown report ids both return `404`.
+- Exports are capped (10,000 rows) and every text cell is formula-injection safe.
+- Note for future migrations: a batch migration that recreates `audit_logs` drops the triggers; recreate them afterwards.
 
 ## Dev-only admin bootstrap
 ```powershell

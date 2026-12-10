@@ -19,7 +19,9 @@ export type Permission =
   | "certification:manage"
   | "certification:review"
   | "policy:manage"
-  | "security:analytics";
+  | "security:analytics"
+  | "report:view"
+  | "report:view_all";
 
 const STAFF: Permission[] = [
   "employee:read_all",
@@ -33,11 +35,13 @@ const STAFF: Permission[] = [
   "certification:manage",
   "certification:review",
   "security:analytics",
+  "report:view",
+  "report:view_all",
 ];
 
 const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   Employee: [],
-  Manager: ["request:approve", "certification:review"],
+  Manager: ["request:approve", "certification:review", "report:view"],
   "IAM Analyst": STAFF,
   "System Administrator": [...STAFF, "audit:view", "user:admin", "simulation:control", "policy:manage"],
 };

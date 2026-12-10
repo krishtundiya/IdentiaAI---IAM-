@@ -54,7 +54,12 @@ const navItems: NavItem[] = [
     icon: <Activity className="h-4 w-4" />,
     requires: "security:analytics",
   },
-  { to: "/audit", label: "Audit & Reports", icon: <FileText className="h-4 w-4" /> },
+  {
+    to: "/audit",
+    label: "Audit & Reports",
+    icon: <FileText className="h-4 w-4" />,
+    requires: "report:view",
+  },
   {
     to: "/admin",
     label: "Administration",

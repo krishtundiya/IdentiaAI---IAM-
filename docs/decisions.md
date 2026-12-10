@@ -158,3 +158,15 @@ This document records key technical decisions and explains *why* they were made 
 - **Decision:** The AI provider receives only the triggered findings and the computed score. Output must match a strict schema; it is rejected if it cites rules that did not trigger or states numbers absent from the evidence, and the offline template is used instead. The API returns the rules' score separately from the text.
 - **Why:** The plan requires that AI cannot invent evidence or alter risk; validation enforces that rather than relying on the prompt.
 
+## ADR-040: Audit fields are derived centrally; entries are append-only
+- **Decision:** `record_audit` derives result, previous/new state, related record and affected identity from each call (explicit arguments win, then conventional `before`/`after`/`changes` and `*_id` detail keys). Updates and deletes are rejected by an ORM guard and, on SQLite, by database triggers; only the development seed/reset may lift this.
+- **Why:** Dozens of call sites already audit; deriving the fields in one place makes every module consistent without rewriting each call, and immutability enforced below the API also stops accidental changes from application code.
+
+## ADR-041: Permission refusals are audited
+- **Decision:** `require_permission` records `access_denied` (endpoint, method, role, required permission) before returning `403`.
+- **Why:** Repeated attempts to reach admin functions are a security signal and should be visible in the trail.
+
+## ADR-042: Reports are a server-side registry with row-level scoping
+- **Decision:** Each report is a deterministic builder over live data with declared columns and filters. Staff see all reports; managers see only team reports, and rows are filtered to identities in their scope on the server for both the view and the CSV. Reports a role cannot run return `404`. Exports use the same rows as the view, are capped, formula-safe and audited.
+- **Why:** The export must never contain more than the user may see on screen, and one code path for view and export keeps them identical.
+
