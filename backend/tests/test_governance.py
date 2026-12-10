@@ -124,9 +124,20 @@ def test_reviewer_sees_only_their_items(client, login, db):
     assert {i["id"] for i in mine} <= {i["id"] for i in queue}
 
 
+def _fresh_item(db, cid):
+    """An item whose access has no earlier revoke request (the seed has a failed one)."""
+    for item in db.scalars(select(AccessReviewItem).where(AccessReviewItem.campaign_id == cid)):
+        m = db.get(EmployeeGroup, item.employee_group_id)
+        if not db.scalar(select(AccessRequest.id).where(
+                AccessRequest.employee_id == m.employee_id, AccessRequest.group_id == m.group_id,
+                AccessRequest.request_type == "revoke")):
+            return item
+    raise AssertionError("no fresh item")
+
+
 def test_revoke_requires_comment_and_uses_controlled_removal(client, login, db):
     cid = _create(client, login("analyst"), db).json()["id"]
-    item = db.scalar(select(AccessReviewItem).where(AccessReviewItem.campaign_id == cid))
+    item = _fresh_item(db, cid)
     h = _login_reviewer(login, db, item.reviewer_user_id)
     assert _decide(client, h, cid, item.id, "revoke", "  ").status_code == 422
     r = _decide(client, h, cid, item.id, "revoke", "No longer needed")

@@ -10,7 +10,7 @@ import random
 import sys
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
@@ -36,6 +36,7 @@ from app.models import (
     OrganizationalUnit,
     RevokedToken,
     RiskEvent,
+    RiskFinding,
     Role,
     RoleGroup,
     SignInEvent,
@@ -458,22 +459,7 @@ def seed_database(db: Session) -> dict[str, int]:
                 reported_by_user_id=users[1].id,
             )
         )
-    risk_specs = [
-        ("repeated_failed_logins_sim", "high"), ("privileged_group_member_sim", "high"),
-        ("dormant_account_sim", "low"), ("unusual_location_sim", "medium"),
-        ("orphaned_account_sim", "critical"), ("dormant_account_sim", "low"),
-        ("excessive_access_sim", "medium"),
-    ]
-    for n, (event_type, severity) in enumerate(risk_specs):
-        db.add(
-            RiskEvent(
-                employee_id=employees[50 + n * 3].id,
-                event_type=event_type,
-                severity=severity,
-                description=f"Synthetic {event_type} event for analytics demonstration.",
-                is_synthetic=True,
-            )
-        )
+    # Risk signals are seeded in section 14; analytics findings come from the rules.
 
     # 11. Access review campaigns are created through the certification service (section 17).
 
@@ -522,27 +508,64 @@ def seed_database(db: Session) -> dict[str, int]:
             sections=[Section(text=body, section=heading) for heading, body in sop.sections],
         )
 
-    # 14. Synthetic Sign-In & Risk Events
-    for idx in range(10):
-        emp = employees[idx]
-        db.add(
-            SignInEvent(
-                employee_id=emp.id,
-                source_ip=f"192.0.2.{10 + idx}",
-                location=rng.choice(["Phoenix, AZ (Synthetic)", "Austin, TX (Synthetic)", "Remote VPN (Synthetic)"]),
-                outcome="success" if idx % 4 != 0 else "failure",
-                is_synthetic=True,
-            )
-        )
-    db.add(
-        RiskEvent(
-            employee_id=employees[4].id,
-            event_type="impossible_travel_sim",
-            severity="medium",
-            description="Synthetic risk event for analytics demonstration.",
-            is_synthetic=True,
-        )
-    )
+    # 14. Synthetic sign-in history and risk signals (times relative to seeding, so the
+    # analytics look-back windows always contain them). IPs use documentation ranges.
+    ts = datetime.now(UTC).replace(microsecond=0)
+    home = {d.id: loc for d, loc in zip(departments, [
+        "Phoenix, AZ (Synthetic)", "Austin, TX (Synthetic)", "Denver, CO (Synthetic)",
+        "Chicago, IL (Synthetic)", "Columbus, OH (Synthetic)", "Raleigh, NC (Synthetic)"],
+        strict=False)}
+    scenario_pool = [e for e in employees if e.employment_status == "active"
+                     and e.id not in linked][20:24]
+    brute, near_miss, traveller, roamer = scenario_pool
+    for idx, emp in enumerate(employees[:70]):
+        if emp.employment_status != "active":
+            continue
+        loc = home.get(emp.department_id, "Remote VPN (Synthetic)")
+        for n in range(6):  # spread over the last ~60 days, office hours
+            when = (ts - timedelta(days=3 + n * 10 + idx % 5)).replace(hour=9 + (idx + n) % 8,
+                                                                     minute=(idx * 7) % 60)
+            db.add(SignInEvent(employee_id=emp.id, source_ip=f"192.0.2.{10 + idx % 200}",
+                               location=loc, outcome="success", occurred_at=when))
+        if idx % 6 == 0:  # the odd mistyped password is normal
+            db.add(SignInEvent(employee_id=emp.id, source_ip=f"192.0.2.{10 + idx % 200}",
+                               location=loc, outcome="failure",
+                               occurred_at=ts - timedelta(days=5, hours=idx % 9)))
+    # Password spraying: 7 failures in under 3 hours from unfamiliar IPs, then a success.
+    for n in range(7):
+        db.add(SignInEvent(employee_id=brute.id, source_ip=f"203.0.113.{40 + n % 3}",
+                           location="Unknown proxy (Synthetic)", outcome="failure",
+                           occurred_at=ts - timedelta(days=2, minutes=170 - n * 25)))
+    # Near miss: 4 failures in a day stays below the threshold of 5 (must not trigger).
+    for n in range(4):
+        db.add(SignInEvent(employee_id=near_miss.id, source_ip="192.0.2.77",
+                           location=home[near_miss.department_id], outcome="failure",
+                           occurred_at=ts - timedelta(days=1, hours=n * 5)))
+    # New location after an established history.
+    db.add(SignInEvent(employee_id=traveller.id, source_ip="198.51.100.23",
+                       location="Reykjavik, IS (Synthetic)", outcome="success",
+                       occurred_at=ts - timedelta(days=3, hours=2)))
+    # Impossible travel: home, then Singapore 25 minutes later.
+    t0 = ts - timedelta(days=1, hours=4)
+    db.add(SignInEvent(employee_id=roamer.id, source_ip="192.0.2.150",
+                       location=home[roamer.department_id], outcome="success", occurred_at=t0))
+    db.add(SignInEvent(employee_id=roamer.id, source_ip="198.51.100.88",
+                       location="Singapore, SG (Synthetic)", outcome="success",
+                       occurred_at=t0 + timedelta(minutes=25)))
+    db.add(RiskEvent(employee_id=roamer.id, event_type="leaked_credentials_sim",
+                     severity="high", is_synthetic=True, created_at=ts - timedelta(days=1),
+                     description="Synthetic signal: credentials matched a simulated leak list."))
+    db.add(RiskEvent(employee_id=employees[4].id, event_type="impossible_travel_sim",
+                     severity="medium", is_synthetic=True, created_at=ts - timedelta(days=6),
+                     description="Synthetic risk event for analytics demonstration."))
+    # Keep the directory's "last logon" consistent with the sign-in history.
+    db.flush()
+    for emp_id, last in db.execute(select(SignInEvent.employee_id, func.max(
+            SignInEvent.occurred_at)).where(SignInEvent.outcome == "success")
+            .group_by(SignInEvent.employee_id)):
+        db.get(Employee, emp_id).ad_last_logon_at = last
+    # A privileged request that has been waiting for almost a week.
+    req2.created_at = ts - timedelta(days=6)
 
     # 15. Audit Log
     db.add(
@@ -634,6 +657,33 @@ def seed_database(db: Session) -> dict[str, int]:
         else:
             cert.decide(db, users[0], care_review, r["id"], "retain", None)
     cert.remediate(db, analyst, care_review)
+
+    # 18. Analytics scenarios that need real simulator operations.
+    from app.services import provisioning
+
+    # (a) The revoke decided in the privileged review fails while LedgerFlow is offline.
+    ledger = next(a for a in applications if a.name == "LedgerFlow")
+    ledger.connector_status = "offline"
+    db.commit()
+    cert.remediate(db, analyst, q4)
+    ledger.connector_status = "online"
+    db.commit()
+    # (b) A privileged grant made in the early hours of a weekend (timestamp backdated).
+    night = next(e for e in employees if e.department_id == eng.id
+                 and e.employment_status == "active" and e.id not in linked
+                 and e.id not in {x.id for x in scenario_pool})
+    cloud_admin = next(g for g in groups if g.name == "CloudVault - Administrator")
+    provisioning.grant(db, users[0], night, cloud_admin, source="manual",
+                       reference="change:CHG-SYN-0042")
+    db.flush()
+    weekend = ts - timedelta(days=(ts.weekday() - 5) % 7 or 7)
+    log = db.scalar(select(AuditLog).where(AuditLog.action == "access_provisioned")
+                    .order_by(AuditLog.id.desc()))
+    log.created_at = weekend.replace(hour=2, minute=14, second=0)
+    db.commit()
+
+    from app.services import risk_service
+    risk_service.sync(db, analyst)
     return {"status": 1, "employees": db.query(Employee).count()}
 
 
@@ -646,6 +696,7 @@ def reset_database(db: Session) -> None:
         SignInEvent,
         KnowledgeChunk,
         KnowledgeDocument,
+        RiskFinding,
         SodConflict,
         SodRule,
         AccessReviewItem,

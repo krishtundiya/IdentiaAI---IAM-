@@ -18,7 +18,8 @@ export type Permission =
   | "request:fulfil"
   | "certification:manage"
   | "certification:review"
-  | "policy:manage";
+  | "policy:manage"
+  | "security:analytics";
 
 const STAFF: Permission[] = [
   "employee:read_all",
@@ -31,6 +32,7 @@ const STAFF: Permission[] = [
   "request:fulfil",
   "certification:manage",
   "certification:review",
+  "security:analytics",
 ];
 
 const ROLE_PERMISSIONS: Record<Role, Permission[]> = {

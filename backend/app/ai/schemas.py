@@ -93,3 +93,13 @@ class KnowledgeAnswer(BaseModel):
     answer: str = Field(max_length=4000)
     cited_sources: list[int] = Field(default_factory=list, max_length=10)
     insufficient_evidence: bool = False
+
+
+class RiskSummary(BaseModel):
+    """A plain-language explanation of rule findings. It cannot carry a score: the score is
+    computed by the deterministic rules and returned separately by the service."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    summary: str = Field(max_length=2000)
+    cited_rules: list[str] = Field(default_factory=list, max_length=12)

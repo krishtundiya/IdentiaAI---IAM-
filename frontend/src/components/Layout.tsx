@@ -48,7 +48,12 @@ const navItems: NavItem[] = [
     requires: "certification:review",
   },
   { to: "/knowledge", label: "Knowledge Assistant", icon: <FolderKanban className="h-4 w-4" /> },
-  { to: "/analytics", label: "Security Analytics", icon: <Activity className="h-4 w-4" /> },
+  {
+    to: "/analytics",
+    label: "Security Analytics",
+    icon: <Activity className="h-4 w-4" />,
+    requires: "security:analytics",
+  },
   { to: "/audit", label: "Audit & Reports", icon: <FileText className="h-4 w-4" /> },
   {
     to: "/admin",

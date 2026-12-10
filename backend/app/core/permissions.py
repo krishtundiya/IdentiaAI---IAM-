@@ -38,6 +38,8 @@ class Permission(StrEnum):
     # Governance: IAM staff run certification campaigns and SoD investigations. Reviewing an
     # item needs no permission, only an assignment. SoD rules use POLICY_MANAGE (admin).
     CERTIFICATION_MANAGE = "certification:manage"
+    # Identity risk analytics (scores, findings, triage, AI explanations).
+    SECURITY_ANALYTICS = "security:analytics"
 
 
 _EMPLOYEE = {
@@ -61,6 +63,7 @@ _ANALYST = _EMPLOYEE | {
     Permission.WORKFLOW_MANAGE,
     Permission.REQUEST_FULFIL,
     Permission.CERTIFICATION_MANAGE,
+    Permission.SECURITY_ANALYTICS,
 }
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {

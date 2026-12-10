@@ -4,6 +4,8 @@ import { AuthProvider, useAuth } from "./auth/AuthContext";
 import type { Permission } from "./auth/permissions";
 import { Layout } from "./components/Layout";
 import { Loading } from "./components/ui";
+import { AnalyticsPage } from "./pages/analytics/AnalyticsPage";
+import { RiskIdentityPage } from "./pages/analytics/RiskIdentityPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { DirectoryPage } from "./pages/directory/DirectoryPage";
 import { DirectoryUserPage } from "./pages/directory/DirectoryUserPage";
@@ -129,7 +131,19 @@ export function AppRoutes() {
               <Route path="/knowledge" element={<KnowledgePage />} />
               <Route
                 path="/analytics"
-                element={<PlaceholderPage title="Security Analytics" phase="Phase 11" />}
+                element={
+                  <RequirePermission permission="security:analytics">
+                    <AnalyticsPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/analytics/identities/:id"
+                element={
+                  <RequirePermission permission="security:analytics">
+                    <RiskIdentityPage />
+                  </RequirePermission>
+                }
               />
               <Route
                 path="/audit"

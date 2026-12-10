@@ -19,7 +19,7 @@
 - [x] **Phase 8 — JML workflow & provisioning simulation** *(awaiting owner verification)*
 - [x] **Phase 9 — Access requests, RBAC & approval management** *(awaiting owner verification)*
 - [x] **Phase 10 — Access certification & SoD conflict detection** *(awaiting owner verification)*
-- [ ] **Phase 11 — Security analytics & risk scoring**
+- [x] **Phase 11 — Security analytics & risk scoring** *(awaiting owner verification)*
 - [ ] **Phase 12 — Audit, reports & exports**
 - [ ] **Phase 13 — Integration testing, security review & hardening**
 - [ ] **Phase 14 — Documentation, GitHub portfolio & demonstration**
@@ -154,5 +154,20 @@
   - Seed: entitlements now match their group (one per group, e.g. LedgerFlow Standard = `ent:finance:payment_create`, LedgerFlow Administrator = `ent:finance:payment_approve`), three demonstrative SoD rules, five deliberate conflicts, a privileged-access campaign in progress and a completed CareChart campaign whose revocations were provisioned.
   - UI: Access Governance page (My reviews, Campaigns with new-campaign form, SoD conflicts with triage, SoD rules with admin rule builder) and campaign detail (progress, reviewer progress, filters, decisions, export, remove revoked access, cancel). Hidden from employees.
 - **Evidence:** backend `pytest` — 209 passed; `ruff` clean; migration up/down/up + `alembic check` clean. Frontend `vitest` — 39 passed; `tsc` clean; `vite build` OK.
+- **Not yet tested:** manual browser click-through (please verify).
+- **Upgrading an existing local DB:** `python -m alembic upgrade head`, then `python -m app.seed.seed_data --reset --yes`.
+
+### Phase 11 — Security analytics & risk scoring
+- **Status:** Testing (implemented; pending owner verification)
+- **Branch:** `phase-11-security-analytics` (built on `phase-10-certification-sod`)
+- **Completed:**
+  - Rule engine (`app/services/risk_rules.py`): 11 deterministic, documented rules with thresholds in one `CONFIG` — inactive account, orphaned account/access, unexplained (excessive) access, privileged access, repeated failed sign-ins (sliding window), new location (needs a baseline), impossible travel, privileged grant outside business hours, outstanding privileged request, failed access removal, synthetic risk signal. Each result carries the identity, category, severity, points, a summary and evidence that points at real rows (`{source table, id, ...}`).
+  - Scoring: identity score = sum of triggered rule points, capped at 100; levels none / low / medium / high / critical. Same data and `as_of` → same results.
+  - Stored findings (migration `a7d3e9b2c614`, table `risk_findings`) keep triage status (open / investigating / dismissed, with a required note); they resolve automatically when a rule stops triggering and reopen if it triggers again. Status never changes the score. Analysts cannot triage findings about themselves.
+  - AI explanation: the provider gets only the findings and score; output is rejected (and the offline template used) if it cites rules that did not trigger, states numbers not in the evidence, or adds fields. The score shown is always the rules' score. Rate limited; audited.
+  - Dashboard: "high-risk identities" and the risk chart now come from the rule findings.
+  - Seed: realistic sign-in history (last logon now matches it) plus deliberate scenarios — brute force, a 4-failure near miss that must not trigger, new-country sign-in, impossible travel, a weekend privileged grant, a failed revoke while LedgerFlow was offline, and a week-old privileged request. Placeholder risk events removed.
+  - UI: Security Analytics page (overview, identities by level, findings with evidence and triage, detection-rule documentation) and an identity risk page (score breakdown, findings, "Explain with AI"). Hidden from managers and employees.
+- **Evidence:** backend `pytest` — 261 passed; `ruff` clean; migration up/down/up + `alembic check` clean. Frontend `vitest` — 43 passed; `tsc` clean; `vite build` OK.
 - **Not yet tested:** manual browser click-through (please verify).
 - **Upgrading an existing local DB:** `python -m alembic upgrade head`, then `python -m app.seed.seed_data --reset --yes`.

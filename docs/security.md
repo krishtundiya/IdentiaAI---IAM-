@@ -87,6 +87,12 @@ Policy lives in `backend/app/core/permissions.py`.
 - Accepting SoD risk is restricted to System Administrators; every status change records who, when and why.
 - CSV exports prefix cells that start with `=`, `+`, `-`, `@` to prevent formula injection in spreadsheets.
 
+## Security analytics safety (Phase 11)
+- Scores come only from documented, deterministic rules; every finding lists evidence that refers to real records.
+- AI explanations are validated: output citing rules that did not trigger, stating numbers not in the evidence, or adding fields is discarded and the offline template is used. AI never sets or changes a score.
+- Triage (investigating / dismissed) needs a note, is audited, and does not lower the score; analysts cannot triage findings about their own identity.
+- Analytics is limited to IAM Analysts and System Administrators; AI summaries are rate limited.
+
 ## Dev-only admin bootstrap
 ```powershell
 cd backend

@@ -68,7 +68,7 @@ function StaffDashboard() {
       <div className="grid gap-4 lg:grid-cols-2">
         <BarChart title="Tickets by category" data={data.charts.ticket_categories} />
         <BarChart title="Identities by department" data={data.charts.department_identities} />
-        <BarChart title="Synthetic risk events by severity" data={data.charts.risk_severity} />
+        <BarChart title="Identities by risk level (rule-based)" data={data.charts.risk_severity} />
         <BarChart title="Workflows by status" data={data.charts.workflow_statuses} />
       </div>
       {data.recent_activity && (

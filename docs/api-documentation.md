@@ -150,3 +150,17 @@ Request statuses: `pending` (stage `manager` or `iam`), `approved`, `rejected`, 
 | `POST /sod/scan` | Analyst, Admin | synchronise stored conflicts with current access |
 | `GET /sod/conflicts?status=unresolved\|open\|investigating\|risk_accepted\|resolved&rule_id=&employee_id=&severity=` | Analyst, Admin | synchronises first; returns a disclaimer and conflicts with rule, severity, identity, granting groups, explanation and remediation |
 | `POST /sod/conflicts/{id}/status` | Analyst, Admin | `{status: open\|investigating\|risk_accepted, note}`; `risk_accepted` is Admin only |
+
+## Security analytics (Phase 11) — Analyst, Admin
+
+All endpoints need `security:analytics`. Listing endpoints evaluate the rules first, so results always reflect current data.
+
+| Method & path | Notes |
+| :--- | :--- |
+| `GET /analytics/rules` | rule catalogue (id, category, severity, points, description, recommendation), thresholds, scoring method, disclaimer |
+| `GET /analytics/overview` | flagged/total identities, counts by level, category, rule and status, top identities |
+| `GET /analytics/identities?level=&category=` | identities with a score > 0, highest first |
+| `GET /analytics/identities/{employee_id}` | score, level, raw points, breakdown by rule, findings with evidence |
+| `POST /analytics/identities/{employee_id}/summary` | AI explanation `{summary, cited_rules, provider, fallback_reason, score, level}`; `score` is the rules' score; rate limited (429) |
+| `GET /analytics/findings?status=unresolved\|open\|investigating\|dismissed\|resolved\|all&rule_id=&severity=` | findings with evidence and recommended investigation |
+| `POST /analytics/findings/{id}/status` | `{status: open\|investigating\|dismissed, note}` (note ≥ 3 chars); 409 if resolved; 403 on your own finding |

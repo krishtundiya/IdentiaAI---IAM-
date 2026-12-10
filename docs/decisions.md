@@ -145,3 +145,16 @@ This document records key technical decisions and explains *why* they were made 
 ## ADR-036: SoD conflicts are detected from live data and stored for triage
 - **Decision:** Detection joins active memberships to group entitlements and matches active two-entitlement rules (the pair may come from one or two groups). Results are synchronised into `sod_conflicts` (on every conflicts listing and on scan) so status and notes persist; conflicts resolve automatically when access changes and reopen if detected again. Only a System Administrator may accept risk.
 - **Why:** Findings must always reflect actual access, while investigation history must survive between scans. Rules are demonstrative and are not presented as a compliance determination.
+
+## ADR-037: Risk scores are deterministic rule sums, not model output
+- **Decision:** Each rule has fixed points and documented thresholds (`risk_rules.CONFIG`); an identity's score is the capped sum of its triggered rules. Evaluation takes an explicit `as_of` time and returns results in a stable order.
+- **Why:** Analysts must be able to explain and reproduce every score from evidence; a model-generated score can't be audited or tested for boundaries.
+
+## ADR-038: Findings are stored for triage; status does not affect the score
+- **Decision:** Findings are synchronised into `risk_findings` (one per identity and rule) on every analytics read. Analysts can mark them investigating or dismissed with a note; resolution happens only when the rule stops triggering, and a resolved finding reopens if it triggers again.
+- **Why:** Investigation history must persist, but dismissing a finding must not hide a condition that still holds; the score keeps reflecting the data.
+
+## ADR-039: AI may explain findings but cannot add evidence or change a score
+- **Decision:** The AI provider receives only the triggered findings and the computed score. Output must match a strict schema; it is rejected if it cites rules that did not trigger or states numbers absent from the evidence, and the offline template is used instead. The API returns the rules' score separately from the text.
+- **Why:** The plan requires that AI cannot invent evidence or alter risk; validation enforces that rather than relying on the prompt.
+

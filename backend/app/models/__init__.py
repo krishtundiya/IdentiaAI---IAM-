@@ -29,6 +29,7 @@ from app.models.knowledge_security import (
     KnowledgeChunk,
     KnowledgeDocument,
     RiskEvent,
+    RiskFinding,
     SignInEvent,
 )
 from app.models.workflow import (
@@ -67,6 +68,7 @@ __all__ = [
     "OrganizationalUnit",
     "RevokedToken",
     "RiskEvent",
+    "RiskFinding",
     "SignInEvent",
     "SodRule",
     "Ticket",

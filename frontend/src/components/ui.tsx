@@ -129,6 +129,8 @@ const BADGE_STYLES: Record<string, string> = {
   overdue: "bg-rose-50 text-rose-700 ring-rose-600/20",
   provisioning_failed: "bg-rose-50 text-rose-700 ring-rose-600/20",
   policy_blocked: "bg-rose-50 text-rose-700 ring-rose-600/20",
+  dismissed: "bg-slate-100 text-slate-700 ring-slate-500/20",
+  none: "bg-slate-100 text-slate-700 ring-slate-500/20",
 };
 
 /** Status labels always show text, never colour alone. */

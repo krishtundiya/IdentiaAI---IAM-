@@ -2,7 +2,7 @@
 
 import json
 
-from sqlalchemy import distinct, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.permissions import Permission, role_has_permission
@@ -14,7 +14,6 @@ from app.models import (
     AuditLog,
     Department,
     Employee,
-    RiskEvent,
     Ticket,
     Workflow,
 )
@@ -57,6 +56,9 @@ def build_summary(db: Session, user: AppUser) -> dict:
     active = db.scalar(
         select(func.count(Employee.id)).where(Employee.employment_status == "active")
     ) or 0
+    from app.services.risk_service import identity_scores
+
+    risk_levels = identity_scores(db)
     metrics = {
         "total_identities": total,
         "active_identities": active,
@@ -74,11 +76,8 @@ def build_summary(db: Session, user: AppUser) -> dict:
         "failed_workflows": db.scalar(
             select(func.count(Workflow.id)).where(Workflow.status == "failed")
         ) or 0,
-        "high_risk_identities": db.scalar(
-            select(func.count(distinct(RiskEvent.employee_id))).where(
-                RiskEvent.severity.in_(HIGH_RISK_SEVERITIES)
-            )
-        ) or 0,
+        # From the stored rule findings (Phase 11 analytics): identities at high/critical.
+        "high_risk_identities": sum(1 for i in risk_levels if i["level"] in HIGH_RISK_SEVERITIES),
     }
     dept_rows = db.execute(
         select(Department.name, func.count(Employee.id))
@@ -89,7 +88,8 @@ def build_summary(db: Session, user: AppUser) -> dict:
     charts = {
         "ticket_categories": _counts(db, Ticket.category),
         "department_identities": [{"label": n, "count": c} for n, c in dept_rows],
-        "risk_severity": _counts(db, RiskEvent.severity),
+        "risk_severity": [{"label": lv, "count": sum(1 for i in risk_levels if i["level"] == lv)}
+                          for lv in ("critical", "high", "medium", "low")],
         "workflow_statuses": _counts(db, Workflow.status),
     }
     recent: list[dict] | None = None

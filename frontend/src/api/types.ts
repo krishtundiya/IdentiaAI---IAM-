@@ -708,3 +708,97 @@ export interface SodConflict {
   explanation: string;
   remediation: string;
 }
+
+// --- Security analytics (Phase 11) --------------------------------------------------------
+
+export type RiskLevel = "none" | "low" | "medium" | "high" | "critical";
+
+export interface EvidenceItem {
+  source: string;
+  id: number;
+  [key: string]: unknown;
+}
+
+export interface RiskFinding {
+  id: number;
+  employee_id: number;
+  employee_name: string;
+  employee_number: string;
+  rule_id: string;
+  rule_name: string;
+  category: string;
+  severity: string;
+  points: number;
+  summary: string;
+  evidence: EvidenceItem[];
+  rule_description: string | null;
+  recommendation: string | null;
+  status: "open" | "investigating" | "dismissed" | "resolved";
+  status_note: string | null;
+  first_detected_at: string;
+  last_seen_at: string;
+  resolved_at: string | null;
+  updated_by_name: string | null;
+}
+
+export interface IdentityRisk {
+  employee_id: number;
+  employee_name: string;
+  employee_number: string;
+  department: string | null;
+  employment_status: string;
+  score: number;
+  level: RiskLevel;
+  top_severity: string;
+  rule_ids: string[];
+  categories: string[];
+  open_findings: number;
+}
+
+export interface IdentityRiskDetail extends Omit<IdentityRisk, "top_severity" | "rule_ids" | "categories" | "open_findings"> {
+  raw_points: number;
+  breakdown: { rule_id: string; rule_name: string; points: number }[];
+  findings: RiskFinding[];
+  disclaimer: string;
+}
+
+export interface RiskOverview {
+  as_of: string;
+  identities_flagged: number;
+  identities_total: number;
+  by_level: Record<string, number>;
+  by_category: Record<string, number>;
+  by_rule: Record<string, number>;
+  by_status: Record<string, number>;
+  top_identities: IdentityRisk[];
+  disclaimer: string;
+}
+
+export interface RiskRule {
+  id: string;
+  name: string;
+  category: string;
+  severity: string;
+  points: string;
+  description: string;
+  recommendation: string;
+}
+
+export interface RiskRuleCatalogue {
+  rules: RiskRule[];
+  config: Record<string, number | number[]>;
+  scoring: string;
+  disclaimer: string;
+}
+
+export interface RiskSummary {
+  employee_id: number;
+  summary: string;
+  cited_rules: string[];
+  provider: string;
+  model_name: string | null;
+  fallback_reason: string | null;
+  score: number;
+  level: RiskLevel;
+  disclaimer: string;
+}
