@@ -112,3 +112,49 @@ describe("directory simulator", () => {
     expect(screen.queryByText("Directory Management")).not.toBeInTheDocument();
   });
 });
+
+describe("regressions", () => {
+  it("clears the previous search result when a new question is rejected", async () => {
+    let calls = 0;
+    mockApi({
+      ...base,
+      "POST /directory/search": () =>
+        ++calls === 1
+          ? { intents: ["locked_accounts"], filters: { locked: true }, explanation: "Users where account is locked", results: page }
+          : new Response(JSON.stringify({ message: "This question is not supported." }), { status: 422 }),
+    });
+    renderApp("/directory", { loggedInAs: analyst });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Show locked accounts" }));
+    expect(await screen.findByText("Users where account is locked")).toBeInTheDocument();
+    const input = screen.getByLabelText("Ask the directory");
+    await user.clear(input);
+    await user.type(input, "delete all users");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("not supported");
+    expect(screen.queryByText("Users where account is locked")).not.toBeInTheDocument();
+    expect(screen.queryByText("Noah Brooks")).not.toBeInTheDocument();
+  });
+
+  it("starts the next user at the home page after sign-out", async () => {
+    const { employeeUser: emp } = await import("./helpers");
+    let me: object = analyst;
+    mockApi({
+      ...base,
+      "GET /auth/me": () => me,
+      "POST /auth/logout": () => new Response(null, { status: 204 }),
+      "POST /auth/login": () => {
+        me = emp;
+        return { access_token: "t2", token_type: "bearer", expires_at: "", user: emp };
+      },
+    });
+    renderApp("/directory", { loggedInAs: analyst });
+    const user = userEvent.setup();
+    await screen.findByText(/Simulator\./);
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    await user.type(await screen.findByLabelText("Email"), "employee@identia.local");
+    await user.type(screen.getByLabelText("Password"), "x");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText(/available to IAM staff only/)).toBeInTheDocument();
+  });
+});

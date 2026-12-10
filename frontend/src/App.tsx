@@ -14,10 +14,13 @@ import { LoginPage } from "./pages/LoginPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 
 function RequireAuth({ children }: { children: ReactNode }) {
-  const { user, ready } = useAuth();
+  const { user, ready, signedOut } = useAuth();
   const location = useLocation();
   if (!ready) return <Loading label="Checking session..." />;
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!user) {
+    // After an explicit sign-out, do not send the next user back to the previous page.
+    return <Navigate to="/login" replace state={signedOut ? undefined : { from: location.pathname }} />;
+  }
   return <Layout>{children}</Layout>;
 }
 

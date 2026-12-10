@@ -10,6 +10,8 @@ const STORAGE_KEY = "identia.session";
 interface AuthState {
   user: User | null;
   ready: boolean;
+  /** True after an explicit sign-out, so the next sign-in starts at the home page. */
+  signedOut: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   can: (permission: Permission) => boolean;
@@ -20,6 +22,7 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
 
   const clear = useCallback(() => {
     sessionStorage.removeItem(STORAGE_KEY);
@@ -46,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     const result = await api.login(email, password);
     sessionStorage.setItem(STORAGE_KEY, result.access_token);
+    setSignedOut(false);
     setAuthToken(result.access_token);
     setUser(result.user);
   }, []);
@@ -54,13 +58,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await api.logout();
     } finally {
+      setSignedOut(true);
       clear();
     }
   }, [clear]);
 
   return (
     <AuthContext.Provider
-      value={{ user, ready, login, logout, can: (p) => can(user?.role, p) }}
+      value={{ user, ready, signedOut, login, logout, can: (p) => can(user?.role, p) }}
     >
       {children}
     </AuthContext.Provider>

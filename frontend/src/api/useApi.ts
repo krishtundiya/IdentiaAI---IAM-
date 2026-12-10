@@ -27,7 +27,11 @@ export function useApi<T>(fn: () => Promise<T>, deps: DependencyList): ApiState<
         }
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Request failed");
+        if (!cancelled) {
+          // Drop the previous result so stale data is never shown next to an error.
+          setData(null);
+          setError(e instanceof Error ? e.message : "Request failed");
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
