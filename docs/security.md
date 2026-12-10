@@ -102,6 +102,8 @@ python -m app.seed.create_dev_admin --email you@identia.local   # prompts for pa
 Refuses to run outside `ENVIRONMENT=development`.
 
 ## Seeded demo accounts (development only, public in this repo by design)
+In development (`npm run dev`) the login page has one-click buttons for these accounts; they are compiled out of production builds (`import.meta.env.DEV`).
+
 | Role | Email | Password |
 | :--- | :--- | :--- |
 | System Administrator | admin@identia.local | Admin-Demo-2026! |

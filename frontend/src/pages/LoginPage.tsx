@@ -4,6 +4,14 @@ import { ShieldAlert } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { ErrorBanner } from "../components/ui";
 
+/** Seeded local accounts (public in this repo by design). Shown only in development builds. */
+const DEMO_ACCOUNTS = [
+  { role: "Administrator", email: "admin@identia.local", password: "Admin-Demo-2026!" },
+  { role: "IAM Analyst", email: "analyst@identia.local", password: "Analyst-Demo-2026!" },
+  { role: "Manager", email: "manager@identia.local", password: "Manager-Demo-2026!" },
+  { role: "Employee", email: "employee@identia.local", password: "Employee-Demo-2026!" },
+];
+
 export function LoginPage() {
   const { user, login } = useAuth();
   const location = useLocation();
@@ -15,17 +23,21 @@ export function LoginPage() {
   const from = (location.state as { from?: string } | null)?.from ?? "/";
   if (user) return <Navigate to={from} replace />;
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
+  async function signIn(address: string, secret: string) {
     setBusy(true);
     setError(null);
     try {
-      await login(email, password);
+      await login(address, secret);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
     } finally {
       setBusy(false);
     }
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    void signIn(email, password);
   }
 
   return (
@@ -68,9 +80,32 @@ export function LoginPage() {
         <button type="submit" className="btn-primary w-full justify-center" disabled={busy}>
           {busy ? "Signing in..." : "Sign in"}
         </button>
-        <p className="text-xs text-slate-500">
-          Local demo accounts are listed in <code>docs/security.md</code>.
-        </p>
+        {import.meta.env.DEV ? (
+          <div className="border-t border-slate-200 pt-4">
+            <p className="mb-2 text-xs font-medium text-slate-600">Quick sign-in (local demo accounts)</p>
+            <div className="grid grid-cols-2 gap-2">
+              {DEMO_ACCOUNTS.map((a) => (
+                <button
+                  key={a.email}
+                  type="button"
+                  className="btn-secondary justify-center text-xs"
+                  disabled={busy}
+                  onClick={() => {
+                    setEmail(a.email);
+                    setPassword(a.password);
+                    void signIn(a.email, a.password);
+                  }}
+                >
+                  {a.role}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-slate-500">
+            Local demo accounts are listed in <code>docs/security.md</code>.
+          </p>
+        )}
       </form>
     </div>
   );

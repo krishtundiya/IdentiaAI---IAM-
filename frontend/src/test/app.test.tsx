@@ -55,6 +55,22 @@ describe("authentication", () => {
     expect(sessionStorage.getItem("identia.session")).toBe("t");
   });
 
+  it("signs in with one click as a local demo account", async () => {
+    let body: unknown = null;
+    mockApi({
+      "POST /auth/login": (_u, init) => {
+        body = JSON.parse(String(init?.body));
+        return { access_token: "t", token_type: "bearer", expires_at: "", user: analyst };
+      },
+      "GET /dashboard/summary": () => summary,
+    });
+    renderApp("/login");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "IAM Analyst" }));
+    expect(await screen.findByText("Total identities")).toBeInTheDocument();
+    expect(body).toEqual({ email: "analyst@identia.local", password: "Analyst-Demo-2026!" });
+  });
+
   it("shows a generic error on failed login", async () => {
     mockApi({
       "POST /auth/login": () =>
