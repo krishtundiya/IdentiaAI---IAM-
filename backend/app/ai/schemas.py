@@ -76,3 +76,20 @@ class TicketAnalysis(BaseModel):
         cleaned = [i.strip()[:300] for i in items if i and i.strip()]
         return cleaned
 
+
+
+INSUFFICIENT_EVIDENCE_MESSAGE = (
+    "The knowledge base does not contain enough evidence to answer this question. "
+    "Please check with the IAM team or rephrase the question."
+)
+
+
+class KnowledgeAnswer(BaseModel):
+    """A grounded answer. `cited_sources` are 1-based indexes into the retrieved sources
+    the service supplied; the service rejects any index it did not supply."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    answer: str = Field(max_length=4000)
+    cited_sources: list[int] = Field(default_factory=list, max_length=10)
+    insufficient_evidence: bool = False

@@ -16,6 +16,7 @@
 - **Phase 4 (dashboard & identity management):** implemented, awaiting verification.
 - **Phase 5 (simulated Active Directory):** implemented, awaiting verification. Directory Management is available to IAM Analyst and System Administrator accounts. Sign in at `http://localhost:5173` with a demo account. See [docs/security.md](docs/security.md) and [docs/api-documentation.md](docs/api-documentation.md).
 - **Phase 6 (IAM tickets & AI ticket intelligence):** implemented, awaiting verification. Works offline with the deterministic mock AI provider; set `AI_PROVIDER=gemini` and `GEMINI_API_KEY` to use Gemini. AI output is a suggestion only.
+- **Phase 7 (SOP knowledge base & assistant):** implemented, awaiting verification. Ask questions on the Knowledge Assistant page; answers cite the exact SOP chunk (page/section) or say the knowledge base has no evidence. Admins can upload the fictional samples in [docs/sample-sops/](docs/sample-sops/). After pulling, run `python -m pip install -r requirements.txt` (adds `pypdf`, `python-multipart`).
 
 ### Database, demo accounts and dev admin (synthetic, development only)
 ```powershell

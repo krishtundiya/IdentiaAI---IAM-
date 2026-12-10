@@ -81,3 +81,19 @@ This document records key technical decisions and explains *why* they were made 
 ## ADR-020: Requesters can see their tickets; work notes stay internal
 - **Decision:** `GET /tickets` is open to every signed-in user but scoped: staff see all; others see tickets for themselves, tickets they reported, and (managers) their direct reports'. Internal work notes and their history events are hidden from non-staff. Only staff change status, assign, escalate or run AI.
 - **Why:** A ticket system is useless if requesters can't follow their own tickets, while triage notes may contain sensitive investigation details.
+
+## ADR-021: Keyword (BM25) retrieval, no embeddings
+- **Decision:** Retrieval is BM25 over chunk text plus document title and section, computed in-process, with simple stemming and a small IAM synonym map (lockout→lock, onboarding→joiner…). A chunk must match all terms of a one- or two-word question and at least half of longer ones.
+- **Why:** The corpus is a few dozen fictional SOPs; BM25 is accurate enough, deterministic, explainable and needs no model download or paid vector store. The plan allows embeddings only if free/local; the retriever sits behind one `search()` function so a vector index can be added later.
+
+## ADR-022: Citations are built by the server, not the model
+- **Decision:** Sources are numbered 1..n by the service. A provider returns `{answer, cited_sources, insufficient_evidence}`; the service rejects answers that cite a number it didn't supply or cite nothing, then builds each citation (title, page, section, excerpt) from the database row. If retrieval returns nothing, no provider is called and the answer states that the knowledge base lacks evidence.
+- **Why:** Makes fabricated citations, page numbers and titles structurally impossible and keeps "I don't know" honest and cheap.
+
+## ADR-023: Audience per document, admin-only management
+- **Decision:** Each document is `all` or `staff`. Retrieval, listing and detail filter by the caller's role before scoring; out-of-audience documents return `404`. Only System Administrators upload or remove documents (`knowledge:manage`).
+- **Why:** Internal runbooks (provisioning failures, privileged access) shouldn't leak to every employee via the assistant, and the knowledge base is a controlled source of truth.
+
+## ADR-024: Minimal parsers for untrusted files
+- **Decision:** PDF text via `pypdf`; DOCX via `zipfile` + `ElementTree` (no `python-docx`/`lxml`), reading only `word/document.xml`, rejecting DOCTYPE/ENTITY declarations and archives over 50 MB uncompressed. Original files are stored under random names in `KNOWLEDGE_STORAGE_DIR` and never served back.
+- **Why:** Small attack surface and no heavy native dependency; uploaded text is only ever used as quoted data.

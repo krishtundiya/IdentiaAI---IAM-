@@ -35,6 +35,11 @@ class Settings(BaseSettings):
     ai_fallback_to_mock: bool = True
     ai_requests_per_minute: int = 20
 
+    # Knowledge base uploads. Files are stored under generated names, never the user's.
+    knowledge_storage_dir: str = "./storage/knowledge"
+    knowledge_max_upload_mb: int = 5
+    knowledge_max_pages: int = 200
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

@@ -1,5 +1,9 @@
 import type {
   AIResult,
+  KnowledgeAnswer,
+  KnowledgeDocument,
+  KnowledgeDocumentDetail,
+  KnowledgeMeta,
   FeedbackInput,
   Ticket,
   TicketDetail,
@@ -59,7 +63,9 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  // FormData sets its own multipart boundary; everything else is JSON.
+  if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type"))
+    headers.set("Content-Type", "application/json");
   if (authToken) headers.set("Authorization", `Bearer ${authToken}`);
   let response: Response;
   try {
@@ -184,6 +190,17 @@ export const api = {
   ticketAIResults: (id: number) => request<AIResult[]>(`/tickets/${id}/ai-results`),
   ticketFeedback: (id: number, resultId: number, data: FeedbackInput) =>
     post<AIResult>(`/tickets/${id}/ai-results/${resultId}/feedback`, data),
+
+  // --- Knowledge assistant ------------------------------------------------------------
+  knowledgeMeta: () => request<KnowledgeMeta>("/knowledge/meta"),
+  knowledgeDocuments: (params: { search?: string; category?: string } = {}) =>
+    request<KnowledgeDocument[]>(`/knowledge/documents${query(params)}`),
+  knowledgeDocument: (id: number) => request<KnowledgeDocumentDetail>(`/knowledge/documents/${id}`),
+  knowledgeUpload: (form: FormData) =>
+    request<KnowledgeDocument>("/knowledge/documents", { method: "POST", body: form }),
+  knowledgeDelete: (id: number) =>
+    request<void>(`/knowledge/documents/${id}`, { method: "DELETE" }),
+  knowledgeAsk: (question: string) => post<KnowledgeAnswer>("/knowledge/ask", { question }),
 };
 
 /** Kept for backwards compatibility with the Phase 1 health check. */

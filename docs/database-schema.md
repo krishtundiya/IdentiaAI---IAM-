@@ -63,8 +63,8 @@ erDiagram
 | `access_review_items` | Individual certification decisions | `id`, `campaign_id`, `employee_group_id`, `reviewer_user_id`, `decision` |
 | `sod_rules` | Conflicting entitlement combinations | `id`, `name`, `entitlement_a_id`, `entitlement_b_id`, `severity` |
 | `audit_logs` | Immutable trail of sensitive actions | `id`, `actor_user_id`, `action`, `target_type`, `target_id`, `details_json`, `created_at` |
-| `knowledge_documents` | Synthetic IAM SOP documents | `id`, `title`, `category`, `source_type`, `created_at` |
-| `knowledge_chunks` | Chunked SOP text for retrieval | `id`, `document_id`, `chunk_index`, `content` |
+| `knowledge_documents` | Fictional IAM SOP documents (seeded or uploaded) | `id`, `title`, `category`, `description`, `audience` (`all`/`staff`), `source_type`, `file_type`, `original_filename`, `storage_name`, `file_size`, `sha256` (unique), `page_count`, `uploaded_by_user_id`, `created_at` |
+| `knowledge_chunks` | Chunked SOP text for retrieval | `id`, `document_id`, `chunk_index`, `content`, `page_number` (PDF), `section` (heading) |
 | `risk_events` | Synthetic identity risk signals | `id`, `employee_id`, `event_type`, `severity`, `description`, `is_synthetic`, `created_at` |
 | `sign_in_events` | Synthetic authentication telemetry | `id`, `employee_id`, `source_ip`, `location`, `outcome`, `is_synthetic`, `occurred_at` |
 

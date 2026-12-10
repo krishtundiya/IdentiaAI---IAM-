@@ -1,4 +1,4 @@
-# IDENTIA AI — API (through Phase 6)
+# IDENTIA AI — API (through Phase 7)
 
 Base path `/api/v1`. Interactive docs: `http://localhost:8000/docs`. Errors: `{"error": "...", "message": "..."}`. Lists return `{items, total, limit, offset}` (`limit` 1–100).
 
@@ -66,3 +66,17 @@ Scope: Analyst/Admin see all tickets; others see tickets for themselves, tickets
 | `POST /tickets/{id}/ai-results/{rid}/feedback` | Analyst, Admin | `{decision: accepted\|edited\|rejected, notes?, edited_*?, apply_to_ticket?}`; once per result (`409`); `apply_to_ticket` copies category/priority only |
 
 Ticket statuses: `open → in_progress | pending_info | resolved`, `in_progress ↔ pending_info`, `escalated → in_progress | resolved`, `resolved → closed | in_progress` (reopen), `closed` is final. Escalation sets `escalated` from any non-final status.
+
+## Knowledge assistant (Phase 7)
+
+Documents have an audience: `all` (every signed-in user) or `staff` (Analyst, Admin). Everything below is filtered by audience; hidden documents return `404`.
+
+| Method & path | Who | Notes |
+| :--- | :--- | :--- |
+| `GET /knowledge/meta` | any authenticated | example questions, categories, `can_manage`, `can_read_internal`, provider, upload limits |
+| `GET /knowledge/documents?search=&category=` | any authenticated | list with chunk count |
+| `GET /knowledge/documents/{id}` | any authenticated | document with chunks (page/section) |
+| `POST /knowledge/documents` (multipart) | Admin | `file` (.pdf/.docx, ≤ `KNOWLEDGE_MAX_UPLOAD_MB`), `title`, `category`, `audience`, `description?`; `422` invalid file, `409` duplicate file or title |
+| `DELETE /knowledge/documents/{id}` | Admin | removes document, chunks and stored file; `204` |
+| `POST /knowledge/search` `{question}` | any authenticated | BM25 retrieval only (no AI) |
+| `POST /knowledge/ask` `{question}` | any authenticated | `{answer, insufficient_evidence, provider, model_name, fallback_reason, label, sources[{n, chunk_id, document_id, title, page_number, section, excerpt, score, cited}]}`; rate limited (`429`) |

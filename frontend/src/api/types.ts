@@ -302,3 +302,67 @@ export interface FeedbackInput {
   edited_resolution_note?: string;
   apply_to_ticket?: boolean;
 }
+
+// --- Phase 7: knowledge assistant --------------------------------------------------
+
+export interface KnowledgeDocument {
+  id: number;
+  title: string;
+  category: string;
+  description: string | null;
+  audience: "all" | "staff";
+  source_type: string;
+  file_type: string;
+  original_filename: string | null;
+  file_size: number | null;
+  page_count: number | null;
+  chunk_count: number;
+  uploaded_by_name: string | null;
+  created_at: string;
+}
+
+export interface KnowledgeChunk {
+  id: number;
+  chunk_index: number;
+  page_number: number | null;
+  section: string | null;
+  content: string;
+}
+
+export interface KnowledgeDocumentDetail extends KnowledgeDocument {
+  chunks: KnowledgeChunk[];
+}
+
+export interface KnowledgeSource {
+  n: number;
+  chunk_id: number;
+  document_id: number;
+  title: string;
+  category: string;
+  page_number: number | null;
+  section: string | null;
+  excerpt: string;
+  score: number;
+  cited: boolean;
+}
+
+export interface KnowledgeAnswer {
+  question: string;
+  answer: string;
+  insufficient_evidence: boolean;
+  provider: string;
+  model_name: string | null;
+  fallback_reason: string | null;
+  label: string;
+  sources: KnowledgeSource[];
+}
+
+export interface KnowledgeMeta {
+  examples: string[];
+  categories: string[];
+  can_manage: boolean;
+  can_read_internal: boolean;
+  ai_provider: string;
+  max_upload_mb: number;
+  allowed_types: string[];
+}

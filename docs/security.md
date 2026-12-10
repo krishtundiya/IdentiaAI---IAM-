@@ -1,4 +1,4 @@
-# IDENTIA AI — Security Design (as implemented through Phase 6)
+# IDENTIA AI — Security Design (as implemented through Phase 7)
 
 > Local learning project with synthetic data. Not a certified security product. Do not expose it publicly with real credentials or data.
 
@@ -51,6 +51,14 @@ Policy lives in `backend/app/core/permissions.py`.
 - Suggestions are labelled "recommendation only". AI never changes status, assignment or access; analysts accept, edit or reject, and only an explicit "apply" copies category/priority.
 - Provider errors (timeout, quota, bad key, malformed output) fall back to the mock with the reason stored and audited; analysis is limited per user per minute (`AI_REQUESTS_PER_MINUTE`).
 - Internal work notes and their history events are never returned to requesters.
+
+## Knowledge base safety (Phase 7)
+- Only System Administrators upload or remove documents. Upload only fictional SOPs; never real company documents.
+- Uploads are validated by extension **and** file signature, size (`KNOWLEDGE_MAX_UPLOAD_MB`) and page count; encrypted files, DOCX with DOCTYPE/ENTITY declarations, oversized archives and image-only files are rejected. Rejections are audited.
+- Files are stored under random names in `KNOWLEDGE_STORAGE_DIR` (git-ignored, not served by the API); the user's filename is only displayed, after sanitising.
+- Document text is untrusted: the mock provider only quotes it; the Gemini prompt marks sources as data and forbids following instructions in them. The assistant has no tools and cannot change anything.
+- Answers must cite retrieved sources; citations (title, page, section) come from the database. Unknown citations or uncited answers are rejected. With no relevant evidence the assistant says so instead of answering.
+- Staff-only documents are filtered out before retrieval for employees and managers, so their text can never appear in an answer.
 
 ## Dev-only admin bootstrap
 ```powershell

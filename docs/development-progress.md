@@ -15,7 +15,7 @@
 - [x] **Phase 4 — Application shell, dashboard & identity management** *(awaiting owner verification)*
 - [x] **Phase 5 — Simulated Active Directory administration** *(awaiting owner verification)*
 - [x] **Phase 6 — IAM ticket management & AI ticket intelligence** *(awaiting owner verification)*
-- [ ] **Phase 7 — SOP knowledge base & RAG assistant**
+- [x] **Phase 7 — SOP knowledge base & RAG assistant** *(awaiting owner verification)*
 - [ ] **Phase 8 — JML workflow & provisioning simulation**
 - [ ] **Phase 9 — Access requests, RBAC & approval management**
 - [ ] **Phase 10 — Access certification & SoD conflict detection**
@@ -95,3 +95,18 @@
 - **Evidence:** backend `pytest` — 110 passed; `ruff` clean; migration up/down/up + `alembic check` clean. Frontend `vitest` — 20 passed; `tsc` clean; `vite build` OK.
 - **Not yet tested:** live Gemini calls (no key used; covered with mocked HTTP responses); manual browser click-through (please verify).
 - **Upgrading an existing local DB:** `python -m alembic upgrade head`, then `python -m app.seed.seed_data --reset --yes` for the realistic ticket set.
+
+### Phase 7 — SOP knowledge base & RAG assistant
+- **Status:** Testing (implemented; pending owner verification)
+- **Branch:** `phase-7-knowledge-assistant` (built on `phase-6-ticket-intelligence`)
+- **Completed:**
+  - Schema (migration `c41d8e2f6a90`): document metadata (description, audience, file type, original filename, generated storage name, size, SHA-256, page count, uploader); chunk page number and section.
+  - Uploads (System Administrator only): PDF and DOCX, checked by extension and file signature, size/page limits, encrypted files, DOCX zip bombs and XML entity declarations rejected, image-only files rejected; duplicate files/titles rejected; stored under a random name outside the web root; every upload, rejection and removal audited.
+  - Extraction and chunking: PDF text per page (`pypdf`), DOCX paragraphs grouped under their headings (standard library); ~700-character chunks on sentence boundaries keeping page/section.
+  - Retrieval: local BM25 keyword search with light stemming and IAM synonyms; no embeddings or paid services. Results are filtered by audience before scoring (staff-only SOPs are invisible to employees and managers).
+  - Answers: only from retrieved chunks; mock provider quotes matching sentences; Gemini optional. Citations are built from database rows; answers that cite unknown sources or nothing are rejected (fallback to mock). No relevant chunks → honest "not enough evidence" without calling a model.
+  - Seed: 8 fictional SOPs (2 staff-only). Demo upload files in `docs/sample-sops/`.
+  - UI: Knowledge Assistant page with Ask (example questions, answer with numbered citation links, page/section, "not enough evidence" notice) and Documents (list, category filter, chunk preview, admin upload and confirmed delete).
+- **Evidence:** backend `pytest` — 152 passed; `ruff` clean; migration up/down/up + `alembic check` clean. Frontend `vitest` — 24 passed; `tsc` clean; `vite build` OK. Live HTTP check on a fresh DB: multipart PDF and DOCX upload, `.txt` rejected, answer cites the uploaded PDF's pages.
+- **Not yet tested:** live Gemini answers (covered with mocked HTTP responses); manual browser click-through (please verify).
+- **Upgrading an existing local DB:** `python -m pip install -r requirements.txt`, `python -m alembic upgrade head`, then `python -m app.seed.seed_data --reset --yes` to load the SOPs.

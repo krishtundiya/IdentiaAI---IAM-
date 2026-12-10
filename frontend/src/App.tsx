@@ -10,6 +10,7 @@ import { DirectoryUserPage } from "./pages/directory/DirectoryUserPage";
 import { IdentityDetailPage } from "./pages/identities/IdentityDetailPage";
 import { IdentityFormPage } from "./pages/identities/IdentityFormPage";
 import { IdentityListPage } from "./pages/identities/IdentityListPage";
+import { KnowledgePage } from "./pages/knowledge/KnowledgePage";
 import { LoginPage } from "./pages/LoginPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { TicketDetailPage } from "./pages/tickets/TicketDetailPage";
@@ -97,10 +98,7 @@ export function AppRoutes() {
                 path="/governance"
                 element={<PlaceholderPage title="Access Governance" phase="Phase 10" />}
               />
-              <Route
-                path="/knowledge"
-                element={<PlaceholderPage title="Knowledge Assistant" phase="Phase 7" />}
-              />
+              <Route path="/knowledge" element={<KnowledgePage />} />
               <Route
                 path="/analytics"
                 element={<PlaceholderPage title="Security Analytics" phase="Phase 11" />}

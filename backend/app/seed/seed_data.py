@@ -470,21 +470,17 @@ def seed_database(db: Session) -> dict[str, int]:
         ]
     )
 
-    # 13. Knowledge Documents & Chunks
-    doc = KnowledgeDocument(
-        title="SOP-AD-01: Synthetic Account Unlock Procedure",
-        category="Active Directory",
-        source_type="synthetic_sop",
-    )
-    db.add(doc)
-    db.flush()
-    db.add(
-        KnowledgeChunk(
-            document_id=doc.id,
-            chunk_index=0,
-            content="Verify synthetic employee identity before unlocking AD account.",
+    # 13. Knowledge base: fictional SOPs, chunked with the same code as uploads
+    from app.knowledge.extract import Section
+    from app.knowledge.samples import SEEDED_SOPS
+    from app.services.knowledge_service import create_document
+
+    for sop in SEEDED_SOPS:
+        create_document(
+            db, title=sop.title, category=sop.category, audience=sop.audience,
+            description=sop.description,
+            sections=[Section(text=body, section=heading) for heading, body in sop.sections],
         )
-    )
 
     # 14. Synthetic Sign-In & Risk Events
     for idx in range(10):

@@ -26,6 +26,9 @@ class Permission(StrEnum):
     DASHBOARD_VIEW = "dashboard:view"
     # Re-enable a directory account whose identity is not active (break-glass).
     DIRECTORY_OVERRIDE = "directory:override"
+    # Knowledge base: everyone can ask; internal SOPs are staff-only; only admins manage.
+    KNOWLEDGE_READ_INTERNAL = "knowledge:read_internal"
+    KNOWLEDGE_MANAGE = "knowledge:manage"
 
 
 _EMPLOYEE = {
@@ -44,6 +47,7 @@ _ANALYST = _EMPLOYEE | {
     Permission.REQUEST_APPROVE_STANDARD,
     Permission.REQUEST_APPROVE_PRIVILEGED,
     Permission.DASHBOARD_VIEW,
+    Permission.KNOWLEDGE_READ_INTERNAL,
 }
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
@@ -55,6 +59,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
         Permission.AUDIT_VIEW,
         Permission.USER_ADMIN,
         Permission.DIRECTORY_OVERRIDE,
+        Permission.KNOWLEDGE_MANAGE,
     }),
 }
 
