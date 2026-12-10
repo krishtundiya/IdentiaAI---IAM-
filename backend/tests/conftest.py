@@ -5,8 +5,8 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.core.database import Base, get_db
-from app.main import app
 from app.core.rate_limit import reset_rate_limits
+from app.main import app
 from app.seed.seed_data import DEMO_PASSWORDS, seed_database
 from app.services.auth_service import reset_login_throttle
 
