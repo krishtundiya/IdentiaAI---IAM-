@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, ReactNode, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AlertTriangle, Bot, Check, Pencil, X } from "lucide-react";
 import { api } from "../../api/client";
@@ -11,10 +11,9 @@ import {
   EmptyState,
   ErrorBanner,
   Loading,
-  PageHeader,
   SuccessBanner,
 } from "../../components/ui";
-import { formatDateTime } from "../../lib/format";
+import { formatDateTime, humanize } from "../../lib/format";
 
 const STATUS_LABEL: Record<string, string> = {
   in_progress: "Start work",
@@ -124,7 +123,7 @@ function AssignEscalate({
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4">
       <label className="text-sm">
         <span className="font-medium text-slate-700">Assigned to</span>
         <select
@@ -175,7 +174,7 @@ function AssignEscalate({
         <button className="btn-secondary" type="submit" disabled={closed}>Escalate</button>
       </form>
       {error && (
-        <div className="md:col-span-2">
+        <div>
           <ErrorBanner message={error} />
         </div>
       )}
@@ -486,85 +485,128 @@ export function TicketDetailPage() {
     setMessage(msg);
   };
 
+  const fact = (label: string, value: ReactNode) => (
+    <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2">
+      <dt className="text-sm text-slate-600">{label}</dt>
+      <dd className="text-right text-sm font-medium text-slate-900">{value}</dd>
+    </div>
+  );
+
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={`${t.ticket_number} · ${t.short_description ?? t.category}`}
-        description={`For ${t.employee_name} (${t.employee_number})${t.reported_by_name ? ` · reported by ${t.reported_by_name}` : ""}`}
-        actions={<Link to="/tickets" className="btn-secondary">All tickets</Link>}
-      />
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5">
+        <div className="min-w-0">
+          <p className="font-mono text-sm text-slate-600">{t.ticket_number}</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{t.short_description ?? humanize(t.category)}</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            For{" "}
+            {can("employee:read_all") ? (
+              <Link className="font-medium text-sky-700 hover:underline" to={`/identities/${t.employee_id}`}>
+                {t.employee_name}
+              </Link>
+            ) : (
+              <span className="font-medium text-slate-900">{t.employee_name}</span>
+            )}{" "}
+            ({t.employee_number}){t.reported_by_name ? ` · reported by ${t.reported_by_name}` : ""}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <Badge value={t.status} />
+            <Badge value={t.priority} />
+            <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{humanize(t.category)}</span>
+          </div>
+        </div>
+        <Link to="/tickets" className="btn-secondary">
+          All tickets
+        </Link>
+      </section>
       {message && <SuccessBanner message={message} />}
 
-      <Card title="Ticket">
-        <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <div><dt className="text-xs text-slate-500">Status</dt><dd><Badge value={t.status} /></dd></div>
-          <div><dt className="text-xs text-slate-500">Priority</dt><dd><Badge value={t.priority} /></dd></div>
-          <div><dt className="text-xs text-slate-500">Category</dt><dd>{t.category}</dd></div>
-          <div><dt className="text-xs text-slate-500">Assigned to</dt><dd>{t.assigned_to_name ?? "Unassigned"}</dd></div>
-          <div><dt className="text-xs text-slate-500">Escalated to</dt><dd>{t.escalated_to_team ? `${t.escalated_to_team} (×${t.escalation_count})` : "—"}</dd></div>
-          <div><dt className="text-xs text-slate-500">Created</dt><dd>{when(t.created_at)}</dd></div>
-          <div><dt className="text-xs text-slate-500">Resolved</dt><dd>{when(t.resolved_at)}</dd></div>
-          <div><dt className="text-xs text-slate-500">Closed</dt><dd>{when(t.closed_at)}</dd></div>
-        </dl>
-        <h3 className="mt-5 text-xs font-semibold text-slate-600">Description</h3>
-        <p className="mt-1 whitespace-pre-wrap text-sm text-slate-800">{t.description}</p>
-        {t.resolution_notes && (
-          <>
-            <h3 className="mt-4 text-xs font-semibold text-slate-600">Resolution notes</h3>
-            <p className="mt-1 whitespace-pre-wrap text-sm">{t.resolution_notes}</p>
-          </>
-        )}
-        {t.closure_notes && (
-          <>
-            <h3 className="mt-4 text-xs font-semibold text-slate-600">Closure notes</h3>
-            <p className="mt-1 whitespace-pre-wrap text-sm">{t.closure_notes}</p>
-          </>
-        )}
-        {staff && (
-          <div className="mt-5 border-t border-slate-200 pt-4">
-            <StatusForm ticket={t} onDone={update} />
-          </div>
-        )}
-      </Card>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
+          <Card title="Description">
+            <p className="whitespace-pre-wrap text-sm text-slate-800">{t.description}</p>
+            {t.resolution_notes && (
+              <>
+                <h3 className="mt-4 text-sm font-semibold text-slate-700">Resolution notes</h3>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-slate-800">{t.resolution_notes}</p>
+              </>
+            )}
+            {t.closure_notes && (
+              <>
+                <h3 className="mt-4 text-sm font-semibold text-slate-700">Closure notes</h3>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-slate-800">{t.closure_notes}</p>
+              </>
+            )}
+          </Card>
 
-      {staff && meta.data && (
-        <Card title="Assignment and escalation">
-          <AssignEscalate ticket={t} meta={meta.data} onDone={update} />
-        </Card>
-      )}
+          {staff && meta.data && (
+            <AIPanel
+              ticket={t}
+              meta={meta.data}
+              onChange={(msg) => {
+                setOverride(null);
+                setMessage(msg);
+                ticket.reload();
+              }}
+            />
+          )}
 
-      {staff && meta.data && (
-        <AIPanel
-          ticket={t}
-          meta={meta.data}
-          onChange={(msg) => {
-            setOverride(null);
-            setMessage(msg);
-            ticket.reload();
-          }}
-        />
-      )}
+          <Card title="Conversation">
+            <Conversation ticket={t} staff={staff} onDone={update} />
+          </Card>
 
-      <Card title="Conversation">
-        <Conversation ticket={t} staff={staff} onDone={update} />
-      </Card>
+          <Card title="Activity">
+            {t.events.length === 0 ? (
+              <p className="text-sm text-slate-600">No activity yet.</p>
+            ) : (
+              <ol className="relative space-y-3 border-l border-slate-200 pl-5 text-sm">
+                {t.events.map((e) => (
+                  <li key={e.id} className="relative">
+                    <span aria-hidden className="absolute -left-[1.6rem] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-sky-600" />
+                    <div className="flex flex-wrap items-baseline gap-x-2">
+                      <span className="font-medium text-slate-900">{humanize(e.event_type)}</span>
+                      {(e.from_value || e.to_value) && (
+                        <span className="text-slate-700">
+                          {e.from_value ?? "—"} → {e.to_value ?? "—"}
+                        </span>
+                      )}
+                      <time dateTime={e.created_at} className="text-xs text-slate-600">
+                        {when(e.created_at)}
+                      </time>
+                    </div>
+                    {e.note && <p className="mt-0.5 text-slate-600">{e.note}</p>}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Card>
+        </div>
 
-      <Card title="History">
-        <ol className="space-y-2 text-sm">
-          {t.events.map((e) => (
-            <li key={e.id} className="flex flex-wrap gap-2">
-              <span className="text-xs text-slate-500">{when(e.created_at)}</span>
-              <span className="font-medium">{e.event_type.replace(/_/g, " ")}</span>
-              {(e.from_value || e.to_value) && (
-                <span className="text-slate-600">
-                  {e.from_value ?? "—"} → {e.to_value ?? "—"}
-                </span>
-              )}
-              {e.note && <span className="text-slate-500">· {e.note}</span>}
-            </li>
-          ))}
-        </ol>
-      </Card>
+        <aside className="space-y-6">
+          <Card title="Details">
+            <dl className="-mt-2 divide-y divide-slate-100">
+              {fact("Status", <Badge value={t.status} />)}
+              {fact("Priority", <Badge value={t.priority} />)}
+              {fact("Category", humanize(t.category))}
+              {fact("Assigned to", t.assigned_to_name ?? "Unassigned")}
+              {fact("Escalated to", t.escalated_to_team ? `${t.escalated_to_team} (×${t.escalation_count})` : "—")}
+              {fact("Created", when(t.created_at))}
+              {fact("Resolved", when(t.resolved_at))}
+              {fact("Closed", when(t.closed_at))}
+            </dl>
+          </Card>
+          {staff && (
+            <Card title="Update status">
+              <StatusForm ticket={t} onDone={update} />
+            </Card>
+          )}
+          {staff && meta.data && (
+            <Card title="Assignment and escalation">
+              <AssignEscalate ticket={t} meta={meta.data} onDone={update} />
+            </Card>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }

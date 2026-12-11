@@ -249,6 +249,7 @@ export function ConfirmDialog({
   message,
   confirmLabel,
   requireReason = false,
+  optionalComment = false,
   danger = false,
   extra,
   onConfirm,
@@ -259,6 +260,8 @@ export function ConfirmDialog({
   message: string;
   confirmLabel: string;
   requireReason?: boolean;
+  /** Offer a comment box that may be left empty (e.g. approval comments). */
+  optionalComment?: boolean;
   danger?: boolean;
   onConfirm: (reason: string) => Promise<void> | void;
   onCancel: () => void;
@@ -295,9 +298,9 @@ export function ConfirmDialog({
         </>
       }
     >
-      {requireReason && (
+      {(requireReason || optionalComment) && (
         <label className="mt-4 block text-sm">
-          <span className="font-medium text-slate-700">Reason (required)</span>
+          <span className="font-medium text-slate-700">{requireReason ? "Reason (required)" : "Comment (optional)"}</span>
           <textarea className="input mt-1" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
         </label>
       )}

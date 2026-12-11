@@ -86,11 +86,13 @@ describe("Access requests", () => {
 
   it("lets a manager approve the manager stage; IAM approval is still required", async () => {
     let decided = false;
+    let body: unknown = null;
     mockApi({
       "GET /auth/me": () => manager,
       "GET /access-requests/12": () => detail({ can_decide: true }),
-      "POST /access-requests/12/decision": () => {
+      "POST /access-requests/12/decision": (_u, init) => {
         decided = true;
+        body = JSON.parse(String(init?.body));
         return detail({
           current_stage: "iam",
           approvals: [{ stage: "manager", decision: "approved", comments: "Approved", approver_name: "Synthetic Manager", decided_at: "2026-12-10T10:00:00Z" }],
@@ -102,10 +104,14 @@ describe("Access requests", () => {
     await user.click(await screen.findByRole("button", { name: /Approve/ }));
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(/separate IAM approval is still needed/);
+    // An approval comment is optional and is sent with the decision.
+    await user.type(within(dialog).getByLabelText("Comment (optional)"), "Needed for quarter-end close");
     await user.click(within(dialog).getByRole("button", { name: "Approve" }));
     await waitFor(() => expect(decided).toBe(true));
+    expect(body).toMatchObject({ decision: "approved", comments: "Needed for quarter-end close" });
     expect(await screen.findByText("Request is now pending (iam stage).")).toBeInTheDocument();
-    expect(screen.getByLabelText("Manager approval: done")).toBeInTheDocument();
+    expect(screen.getByLabelText("Submitted: done")).toBeInTheDocument();
+    expect(screen.getByLabelText("Manager approval: done")).toHaveTextContent(/Approved by Synthetic Manager on/);
     expect(screen.getByLabelText("IAM approval: in progress")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Provision/ })).not.toBeInTheDocument();
   });
