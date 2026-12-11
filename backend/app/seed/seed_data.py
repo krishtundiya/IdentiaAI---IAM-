@@ -5,7 +5,6 @@ and portfolio demonstration.
 """
 
 import argparse
-import json
 import random
 import sys
 from datetime import UTC, date, datetime, timedelta
@@ -401,13 +400,23 @@ def seed_database(db: Session) -> dict[str, int]:
     db.add_all([t1, t2])
     db.flush()
 
+    # A stored AI result in the real schema (produced by the offline mock provider).
+    from app.ai.providers import MockProvider, TicketContext
+    from app.ai.schemas import TicketAnalysis
+
+    raw = MockProvider().analyze_ticket(TicketContext(
+        t1.ticket_number, t1.short_description or "", t1.description, t1.category,
+        [a.name for a in applications]))
+    analysis = TicketAnalysis.model_validate_json(raw)
     db.add(
         TicketAIResult(
             ticket_id=t1.id,
             provider="mock",
-            classification="Account Unlock / Password Reset",
-            confidence=0.94,
-            result_json=json.dumps({"recommended_sop": "SOP-AD-01", "synthetic": True}),
+            model_name=MockProvider.model_name,
+            classification=analysis.category,
+            confidence=analysis.confidence,
+            result_json=analysis.model_dump_json(),
+            needs_human_review=analysis.confidence < 0.6,
         )
     )
 

@@ -275,8 +275,11 @@ def test_triage_forbidden_for_non_staff(client, login, role):
 
 def test_cannot_triage_own_finding(client, login, session_factory):
     h = login("analyst")
-    f = _a_finding(client, h)
     with session_factory() as s:
+        # A finding about an active identity (a leaver's login would be refused outright).
+        f = next(x for x in client.get(f"{API}/findings", headers=h).json()
+                 if (e := s.get(Employee, x["employee_id"])).employment_status == "active"
+                 and e.ad_account_enabled)
         user = s.scalar(select(AppUser).where(AppUser.email == "analyst@identia.local"))
         user.employee_id = f["employee_id"]
         s.commit()

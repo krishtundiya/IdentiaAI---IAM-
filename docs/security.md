@@ -1,4 +1,4 @@
-# IDENTIA AI — Security Design (as implemented through Phase 8)
+# IDENTIA AI — Security Design (as implemented through Phase 13)
 
 > Local learning project with synthetic data. Not a certified security product. Do not expose it publicly with real credentials or data.
 
@@ -7,6 +7,7 @@
 - Passwords: Argon2id hashes only; never stored or logged in plaintext. Validation errors do not echo submitted values.
 - Failed logins return one generic `401` (no user enumeration, dummy hash check for unknown emails). 5 failures / 15 min / email → `429`.
 - Inactive users cannot log in, and tokens of a user deactivated later are rejected on the next request.
+- A login linked to an identity that is `inactive` or `terminated`, or whose directory account is disabled, is refused at sign-in (same generic `401`, audited as `identity_not_active`), and existing tokens for it stop working on the next request. Identities `on_leave` can still sign in.
 - `POST /auth/logout` denylists the token's `jti` until expiry.
 - `SECRET_KEY` must be set (≥32 chars) when `ENVIRONMENT` is not `development`; the app refuses to start otherwise.
 
@@ -103,6 +104,13 @@ Policy lives in `backend/app/core/permissions.py`.
 - Exports are capped (10,000 rows) and every text cell is formula-injection safe.
 - Note for future migrations: a batch migration that recreates `audit_logs` drops the triggers; recreate them afterwards.
 
+## Hardening (Phase 13)
+- Every response carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer`; API responses also carry `Cache-Control: no-store` and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`.
+- Interactive API docs (`/docs`, `/redoc`, `/openapi.json`) are served only when `ENVIRONMENT=development`.
+- Workflow (JML) grants run the same policy and SoD checks as manual provisioning; a blocked grant is recorded as `policy_blocked` and audited instead of being applied.
+- A stored AI result that no longer matches the schema is skipped (and logged) instead of breaking the ticket view.
+- Automated checks in `backend/tests/test_security.py` cover anonymous access to every operation, forged tokens, role refusals, record scoping, self-approval, disabled and leaver accounts, secret exposure, SQL injection and unsafe input. Results and remaining risks: [test-report.md](test-report.md). This is a self-review of a learning project, not a professional security assessment or certification.
+
 ## Dev-only admin bootstrap
 ```powershell
 cd backend
@@ -128,4 +136,6 @@ Each other department head also has a Manager login (`head.<department>@identia.
 - No refresh tokens, MFA, or password-change endpoint yet.
 - The frontend keeps the token in `sessionStorage` (per tab; cleared when the tab closes) so refresh doesn't log out. Any XSS could read it; React escaping and no `dangerouslySetInnerHTML` keep that surface small. A 401 from the API clears the session.
 - The frontend hides controls by role using a mirror of the permission table (`frontend/src/auth/permissions.ts`). This is a convenience only; the backend enforces everything.
-- Audit entries are append-only by convention (no update/delete endpoints); DB-level enforcement is Phase 12.
+- Audit immutability triggers exist on SQLite only and are dropped if a future batch migration recreates `audit_logs`.
+- The Content-Security-Policy covers API responses only; the frontend's static hosting must set its own headers in any deployment.
+- The JWT signing key is symmetric (HS256) and tokens cannot be revoked server-wide except by logout of that token or deactivating the user.

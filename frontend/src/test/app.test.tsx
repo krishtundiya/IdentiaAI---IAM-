@@ -177,3 +177,38 @@ describe("form validation and permissions", () => {
     expect(can(undefined, "dashboard:view")).toBe(false);
   });
 });
+
+describe("navigation", () => {
+  it("shows a not-found page for unknown addresses", async () => {
+    mockApi({ "GET /auth/me": () => analyst });
+    renderApp("/no-such-page", { loggedInAs: analyst });
+    expect(await screen.findByText("Page not found")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to the dashboard" })).toBeInTheDocument();
+  });
+
+  it("lists application users for administrators only", async () => {
+    const admin = { ...analyst, id: 1, email: "admin@identia.local", role: "System Administrator" };
+    mockApi({
+      "GET /auth/me": () => admin,
+      "GET /admin/users": () => ({
+        items: [
+          { id: 4, email: "employee@identia.local", full_name: "Synthetic Employee", role: "Employee", employee_id: 8, is_active: true },
+          { id: 9, email: "old@identia.local", full_name: "Former Analyst", role: "IAM Analyst", employee_id: null, is_active: false },
+        ],
+        total: 2,
+        limit: 25,
+        offset: 0,
+      }),
+    });
+    renderApp("/admin", { loggedInAs: admin });
+    const table = await screen.findByRole("table", { name: "Application users" });
+    expect(within(table).getByRole("link", { name: "Identity #8" })).toBeInTheDocument();
+    expect(within(table).getByText("disabled")).toBeInTheDocument();
+  });
+
+  it("hides administration from analysts", async () => {
+    mockApi({ "GET /auth/me": () => analyst });
+    renderApp("/admin", { loggedInAs: analyst });
+    expect(await screen.findByText(/do not have permission/)).toBeInTheDocument();
+  });
+});

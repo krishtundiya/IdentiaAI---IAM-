@@ -327,10 +327,36 @@ def _execute(db: Session, actor: AppUser, wf: Workflow, step: WorkflowStep) -> d
 
     if kind == "grant":
         group = db.get(AccessGroup, step.group_id)
+        req = db.get(AccessRequest, step.access_request_id) if step.access_request_id else None
+        if req is not None:
+            # Same pre-provisioning policy as the access-request path (incl. SoD), so a
+            # workflow can't grant what a request would be blocked from.
+            from app.services.access_request_service import validate_policy
+
+            checks = validate_policy(db, req)
+            req.policy_result_json = json.dumps(checks)
+            failed = [c for c in checks if not c["passed"]]
+            if failed:
+                req.status, req.updated_at = "policy_blocked", _now()
+                req.provisioning_error = "; ".join(f"{c['check']}: {c['detail']}"
+                                                   for c in failed)
+                record_audit(db, actor_user_id=actor.id, action="access_request_policy_blocked",
+                             target_type="access_request", target_id=req.id,
+                             details={"employee_id": emp.id, "group_id": group.id,
+                                      "workflow_id": wf.id, "failed": req.provisioning_error})
+                step.status = "rejected"
+                return {"outcome": "policy_blocked", "group": group.name,
+                        "reason": req.provisioning_error}
         outcome = provisioning.grant(db, actor, emp, group, source=f"{wf.workflow_type}_workflow",
                                      reference=ref, access_request_id=step.access_request_id)
-        if step.access_request_id:
-            db.get(AccessRequest, step.access_request_id).status = "fulfilled"
+        if req is not None:
+            req.status, req.provisioning_error = "fulfilled", None
+            req.provisioned_at = req.updated_at = _now()
+            record_audit(db, actor_user_id=actor.id, action="access_request_fulfilled",
+                         target_type="access_request", target_id=req.id,
+                         details={"employee_id": emp.id, "group_id": group.id,
+                                  "request_type": req.request_type, "outcome": outcome,
+                                  "workflow_id": wf.id})
         return {"outcome": outcome, "group": group.name}
 
     if kind == "revoke":

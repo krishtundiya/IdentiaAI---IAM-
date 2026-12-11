@@ -170,3 +170,15 @@ This document records key technical decisions and explains *why* they were made 
 - **Decision:** Each report is a deterministic builder over live data with declared columns and filters. Staff see all reports; managers see only team reports, and rows are filtered to identities in their scope on the server for both the view and the CSV. Reports a role cannot run return `404`. Exports use the same rows as the view, are capped, formula-safe and audited.
 - **Why:** The export must never contain more than the user may see on screen, and one code path for view and export keeps them identical.
 
+## ADR-043: Sign-in follows the identity lifecycle
+- **Decision:** An application login linked to an identity is accepted only while that identity is not `inactive` or `terminated` and its directory account is enabled. The check runs at login and on every authenticated request; `on_leave` remains allowed. Refusals use the same generic error as a wrong password.
+- **Why:** Phase 13 testing showed a leaver could still sign in after the Leaver workflow disabled their account. Disabling the identity must end application access immediately, including for tokens already issued.
+
+## ADR-044: Workflow grants use the same policy as manual provisioning
+- **Decision:** The JML workflow's grant step calls the access-request policy check (including SoD). A failing request becomes `policy_blocked` with the reason, the step is marked rejected and both outcomes (`access_request_policy_blocked` / `access_request_fulfilled`) are audited.
+- **Why:** Testing found workflow grants bypassed the SoD check and left no fulfilment audit entry, so the same access could be granted by one path and refused by another.
+
+## ADR-045: Baseline HTTP security headers; API docs only in development
+- **Decision:** A middleware adds nosniff, frame-deny and no-referrer headers to every response, and no-store plus a deny-all CSP to API responses. FastAPI's `/docs`, `/redoc` and `/openapi.json` are enabled only when `ENVIRONMENT=development`.
+- **Why:** Cheap defence in depth: JSON responses are never rendered or framed, sensitive data is not cached, and the full API map is not published outside development.
+

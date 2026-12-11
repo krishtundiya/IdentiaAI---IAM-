@@ -158,6 +158,7 @@ export const api = {
     post<TokenResponse>("/auth/login", { email, password }),
   logout: () => post<void>("/auth/logout"),
   me: () => request<User>("/auth/me"),
+  adminUsers: (limit: number, offset: number) => request<Page<User>>(`/admin/users${query({ limit, offset })}`),
   dashboard: () => request<DashboardSummary>("/dashboard/summary"),
   departments: () => request<Department[]>("/departments"),
   employees: (params: Record<string, string | number | undefined>) =>
@@ -348,6 +349,3 @@ export const api = {
   exportReport: (id: string, filters: ReportFilters) =>
     download(`/reports/${id}/export${query(filters)}`, `${id}.csv`),
 };
-
-/** Kept for backwards compatibility with the Phase 1 health check. */
-export const fetchHealth = api.health;

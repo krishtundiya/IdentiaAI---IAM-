@@ -127,7 +127,14 @@ def to_out(result: TicketAIResult) -> dict:
 def list_results(db: Session, ticket: Ticket) -> list[dict]:
     rows = db.scalars(select(TicketAIResult).where(TicketAIResult.ticket_id == ticket.id)
                       .order_by(TicketAIResult.id.desc())).all()
-    return [to_out(r) for r in rows]
+    out = []
+    for r in rows:
+        try:
+            out.append(to_out(r))
+        except ValidationError:
+            # A stored result that no longer matches the schema must not break the ticket.
+            logger.warning("Skipping unreadable AI result %s on ticket %s", r.id, ticket.id)
+    return out
 
 
 def record_feedback(db: Session, actor: AppUser, ticket: Ticket, result_id: int,

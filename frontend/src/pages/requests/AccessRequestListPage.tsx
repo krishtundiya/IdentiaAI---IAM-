@@ -19,7 +19,7 @@ const TAB_LABELS: Record<Tab, string> = {
   excess: "Excessive access",
 };
 
-export function stageText(r: Pick<AccessRequestSummary, "status" | "current_stage" | "required_stages">) {
+function stageText(r: Pick<AccessRequestSummary, "status" | "current_stage" | "required_stages">) {
   if (r.status !== "pending") return null;
   const step = r.current_stage === "iam" ? 2 : 1;
   const who = r.current_stage === "iam" ? "IAM approval" : "Manager approval";

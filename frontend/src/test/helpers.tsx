@@ -46,7 +46,7 @@ export function renderApp(path: string, { loggedInAs }: { loggedInAs?: object } 
   if (loggedInAs) sessionStorage.setItem("identia.session", "test-token");
   return render(
     <AuthProvider>
-      <MemoryRouter initialEntries={[path]}>
+      <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <AppRoutes />
       </MemoryRouter>
     </AuthProvider>,

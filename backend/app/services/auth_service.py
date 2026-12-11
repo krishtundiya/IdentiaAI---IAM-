@@ -12,7 +12,7 @@ from app.core.security import (
     decode_access_token,
     verify_password,
 )
-from app.models import AppUser, RevokedToken
+from app.models import AppUser, Employee, RevokedToken
 from app.services.audit_service import record_audit
 
 # In-memory failed-login tracker keyed by email. Good enough for a single-process
@@ -40,6 +40,20 @@ def _recent_failures(email: str) -> list[float]:
     return recent
 
 
+# A login linked to a workforce identity follows that identity's lifecycle: once the person
+# is deactivated/terminated, or their directory account is disabled, the login stops working
+# (existing tokens included), as single sign-on would behave.
+BLOCKED_EMPLOYMENT = ("inactive", "terminated")
+
+
+def identity_allows_login(db: Session, user: AppUser) -> bool:
+    if user.employee_id is None:
+        return True
+    emp = db.get(Employee, user.employee_id)
+    return emp is not None and emp.employment_status not in BLOCKED_EMPLOYMENT \
+        and emp.ad_account_enabled
+
+
 def authenticate(db: Session, email: str, password: str) -> tuple[AppUser, str, datetime]:
     settings = get_settings()
     key = email.strip().lower()
@@ -57,10 +71,12 @@ def authenticate(db: Session, email: str, password: str) -> tuple[AppUser, str, 
         burn_password_check(password)
     password_ok = user is not None and verify_password(password, user.password_hash)
 
-    if user is None or not password_ok or not user.is_active:
+    identity_ok = user is not None and identity_allows_login(db, user)
+    if user is None or not password_ok or not user.is_active or not identity_ok:
         _failures.setdefault(key, []).append(time.monotonic())
         reason = (
-            "unknown_user" if user is None else "bad_password" if not password_ok else "inactive"
+            "unknown_user" if user is None else "bad_password" if not password_ok
+            else "inactive" if not user.is_active else "identity_not_active"
         )
         record_audit(
             db,
@@ -89,7 +105,7 @@ def resolve_user_from_token(db: Session, token: str) -> tuple[AppUser, dict]:
     if db.scalar(select(RevokedToken.id).where(RevokedToken.jti == payload["jti"])):
         raise TokenError("Token has been revoked.")
     user = db.get(AppUser, int(payload["sub"]))
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or not identity_allows_login(db, user):
         raise TokenError("User is not active.")
     return user, payload
 

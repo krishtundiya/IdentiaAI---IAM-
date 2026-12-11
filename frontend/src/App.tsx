@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from "./auth/AuthContext";
 import type { Permission } from "./auth/permissions";
 import { Layout } from "./components/Layout";
 import { Loading } from "./components/ui";
+import { AdministrationPage } from "./pages/admin/AdministrationPage";
 import { AuditReportsPage } from "./pages/audit/AuditReportsPage";
 import { AnalyticsPage } from "./pages/analytics/AnalyticsPage";
 import { RiskIdentityPage } from "./pages/analytics/RiskIdentityPage";
@@ -17,7 +18,7 @@ import { KnowledgePage } from "./pages/knowledge/KnowledgePage";
 import { CampaignDetailPage } from "./pages/governance/CampaignDetailPage";
 import { GovernancePage } from "./pages/governance/GovernancePage";
 import { LoginPage } from "./pages/LoginPage";
-import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
 import { AccessRequestDetailPage } from "./pages/requests/AccessRequestDetailPage";
 import { AccessRequestListPage } from "./pages/requests/AccessRequestListPage";
 import { TicketDetailPage } from "./pages/tickets/TicketDetailPage";
@@ -156,9 +157,13 @@ export function AppRoutes() {
               />
               <Route
                 path="/admin"
-                element={<PlaceholderPage title="Administration" phase="a later phase" />}
+                element={
+                  <RequirePermission permission="user:admin">
+                    <AdministrationPage />
+                  </RequirePermission>
+                }
               />
-              <Route path="*" element={<PlaceholderPage title="Page not found" phase="—" />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </RequireAuth>
         }
@@ -170,7 +175,7 @@ export function AppRoutes() {
 export function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <AppRoutes />
       </BrowserRouter>
     </AuthProvider>

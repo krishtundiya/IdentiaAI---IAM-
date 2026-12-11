@@ -9,7 +9,7 @@ type Target = "open" | "investigating" | "dismissed";
 const LABELS: Record<Target, string> = { investigating: "Investigate", dismissed: "Dismiss", open: "Reopen" };
 
 /** Triage only records the analyst's view; it never changes the rule-computed score. */
-export function FindingActions({ f, onChanged }: { f: RiskFinding; onChanged: () => void }) {
+function FindingActions({ f, onChanged }: { f: RiskFinding; onChanged: () => void }) {
   const [target, setTarget] = useState<Target | null>(null);
   if (f.status === "resolved") return null;
   const options = (["investigating", "dismissed", "open"] as Target[]).filter((s) => s !== f.status);
@@ -51,7 +51,7 @@ function evidenceText(e: EvidenceItem): string {
   return `${source} #${id}${details ? ` — ${details}` : ""}`;
 }
 
-export function EvidenceList({ items }: { items: EvidenceItem[] }) {
+function EvidenceList({ items }: { items: EvidenceItem[] }) {
   return (
     <ul className="mt-1 space-y-0.5 text-xs text-slate-600" aria-label="Evidence">
       {items.map((e, i) => (
