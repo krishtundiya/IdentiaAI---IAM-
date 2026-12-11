@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { ShieldAlert } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { ErrorBanner } from "../components/ui";
 
@@ -41,17 +41,17 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-900 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-nav p-4">
       <form
         onSubmit={submit}
-        className="w-full max-w-sm space-y-4 rounded-lg bg-white p-8 shadow-xl"
+        className="w-full max-w-sm space-y-4 rounded-xl border border-slate-200 bg-white p-8 shadow-overlay"
         aria-label="Sign in"
       >
         <div className="flex items-center gap-2">
-          <ShieldAlert className="h-7 w-7 text-sky-600" />
+          <ShieldCheck className="h-7 w-7 text-sky-600" aria-hidden />
           <div>
             <div className="text-lg font-bold">IDENTIA AI</div>
-            <div className="text-xs text-slate-500">IAM simulation — synthetic data only</div>
+            <div className="text-xs text-slate-600">IAM simulation — synthetic data only</div>
           </div>
         </div>
         <label className="block text-sm">
@@ -102,7 +102,7 @@ export function LoginPage() {
             </div>
           </div>
         ) : (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             Local demo accounts are listed in <code>docs/security.md</code>.
           </p>
         )}

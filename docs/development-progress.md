@@ -219,3 +219,14 @@
 - **Not yet tested:** manual click-through by the owner (please verify).
 - **Upgrading an existing local DB:** no migration needed; optionally `python -m app.seed.seed_data --reset --yes`.
 
+
+## Enterprise transformation
+
+Tracked in [transformation-progress.md](transformation-progress.md).
+
+### Transformation Phase 3 — Core UI: design system, shell, dashboard, shared components
+- **Status:** Testing (implemented; pending owner verification)
+- **Branch:** `enterprise-ui-transformation` (built on `phase-14-portfolio-docs`)
+- **Completed:** design tokens with light and dark themes; grouped, collapsible navigation with a mobile drawer; breadcrumbs; `Ctrl+K` search; live notification counts; account menu; role-specific dashboards with linked work queues; shared Modal, Drawer, Tabs, Popover, Toast, StatCard, Skeleton and sortable-header components; on-demand page loading. See [design-system.md](design-system.md) and ADR-048 to ADR-051.
+- **Evidence:** frontend `vitest` — 66 passed; `tsc` clean; `vite build` OK (entry bundle 228 KB, down from 370 KB). axe across all roles in light and dark: colour-contrast failures 49 → 0, no new findings from the shell. No backend changes.
+- **Not yet tested:** manual click-through by the owner (please verify).

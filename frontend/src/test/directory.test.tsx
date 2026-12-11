@@ -172,6 +172,7 @@ describe("regressions", () => {
     renderApp("/directory", { loggedInAs: analyst });
     const user = userEvent.setup();
     await screen.findByText(/Simulator\./);
+    await user.click(screen.getByRole("button", { name: /^Account menu:/ }));
     await user.click(screen.getByRole("button", { name: "Sign out" }));
     await user.type(await screen.findByLabelText("Email"), "employee@identia.local");
     await user.type(screen.getByLabelText("Password"), "x");

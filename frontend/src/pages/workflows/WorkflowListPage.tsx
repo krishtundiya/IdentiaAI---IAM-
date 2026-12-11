@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Play, Plug, PlugZap } from "lucide-react";
 import { api } from "../../api/client";
 import { useApi } from "../../api/useApi";
@@ -250,7 +250,9 @@ function Connectors() {
 
 export function WorkflowListPage() {
   const [kind, setKind] = useState<Kind | null>(null);
-  const [filters, setFilters] = useState({ workflow_type: "", status: "" });
+  // Dashboard and notification links open this page pre-filtered (?status=failed).
+  const [params] = useSearchParams();
+  const [filters, setFilters] = useState({ workflow_type: params.get("type") ?? "", status: params.get("status") ?? "" });
   const [offset, setOffset] = useState(0);
   const list = useApi(() => api.workflows({ ...filters, limit: LIMIT, offset }), [filters, offset]);
   const navigate = useNavigate();

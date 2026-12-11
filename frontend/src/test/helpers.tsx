@@ -3,6 +3,8 @@ import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
 import { AppRoutes } from "../App";
 import { AuthProvider } from "../auth/AuthContext";
+import { ToastProvider } from "../components/Toast";
+import { ThemeProvider } from "../theme/ThemeContext";
 
 type Handler = (url: string, init?: RequestInit) => unknown;
 
@@ -45,10 +47,14 @@ export const employeeUser = {
 export function renderApp(path: string, { loggedInAs }: { loggedInAs?: object } = {}) {
   if (loggedInAs) sessionStorage.setItem("identia.session", "test-token");
   return render(
-    <AuthProvider>
-      <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <AppRoutes />
-      </MemoryRouter>
-    </AuthProvider>,
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>,
   );
 }

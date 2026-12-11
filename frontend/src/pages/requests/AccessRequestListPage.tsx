@@ -7,6 +7,8 @@ import type { AccessRequestSummary } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
 import { Badge, Card, EmptyState, ErrorBanner, Loading, PageHeader, Pagination } from "../../components/ui";
 import { ManagerPicker } from "../identities/ManagerPicker";
+import { TabPanel, Tabs } from "../../components/Tabs";
+import { useOpenNewFromUrl, useUrlState } from "../../lib/useUrlState";
 
 const LIMIT = 25;
 type Tab = "mine" | "approvals" | "all" | "roles" | "excess";
@@ -299,9 +301,15 @@ export function AccessRequestListPage() {
     "roles",
     ...(can("employee:read_all") ? (["excess"] as Tab[]) : []),
   ];
-  const [tab, setTab] = useState<Tab>(can("request:approve") ? "approvals" : "mine");
-  const [status, setStatus] = useState("");
-  const [creating, setCreating] = useState(false);
+  const [tab, setTab] = useUrlState<Tab>("tab", can("request:approve") ? "approvals" : "mine", tabs);
+  const [status, setStatus] = useUrlState<string>("status", "");
+  const [openNew, clearNew] = useOpenNewFromUrl();
+  const [creatingState, setCreatingState] = useState(false);
+  const creating = creatingState || openNew;
+  const setCreating = (value: boolean) => {
+    setCreatingState(value);
+    if (!value) clearNew();
+  };
 
   return (
     <div className="space-y-6">
@@ -319,21 +327,13 @@ export function AccessRequestListPage() {
       {creating && <NewRequestForm onClose={() => setCreating(false)} />}
       <Card>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200">
-          <div role="tablist" className="flex gap-1">
-            {tabs.map((t) => (
-              <button
-                key={t}
-                role="tab"
-                aria-selected={tab === t}
-                onClick={() => setTab(t)}
-                className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
-                  tab === t ? "border-sky-600 text-sky-700" : "border-transparent text-slate-500 hover:text-slate-700"
-                }`}
-              >
-                {TAB_LABELS[t]}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            label="Access request views"
+            idPrefix="requests"
+            value={tab}
+            onChange={setTab}
+            tabs={tabs.map((t) => ({ id: t, label: TAB_LABELS[t] }))}
+          />
           {(tab === "mine" || tab === "all") && (
             <label className="mb-2 text-sm">
               <span className="sr-only">Status</span>
@@ -350,11 +350,13 @@ export function AccessRequestListPage() {
             </label>
           )}
         </div>
-        {(tab === "mine" || tab === "approvals" || tab === "all") && (
-          <RequestTable key={tab} scope={tab} status={tab === "approvals" ? "" : status} />
-        )}
-        {tab === "roles" && <RolesTab />}
-        {tab === "excess" && <ExcessTab />}
+        <TabPanel idPrefix="requests" value={tab}>
+          {(tab === "mine" || tab === "approvals" || tab === "all") && (
+            <RequestTable key={tab} scope={tab} status={tab === "approvals" ? "" : status} />
+          )}
+          {tab === "roles" && <RolesTab />}
+          {tab === "excess" && <ExcessTab />}
+        </TabPanel>
       </Card>
     </div>
   );

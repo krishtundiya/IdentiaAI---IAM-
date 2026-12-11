@@ -1,30 +1,34 @@
-import { ReactNode } from "react";
+import { lazy, ReactNode, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import type { Permission } from "./auth/permissions";
 import { Layout } from "./components/Layout";
-import { Loading } from "./components/ui";
-import { AdministrationPage } from "./pages/admin/AdministrationPage";
-import { AuditReportsPage } from "./pages/audit/AuditReportsPage";
-import { AnalyticsPage } from "./pages/analytics/AnalyticsPage";
-import { RiskIdentityPage } from "./pages/analytics/RiskIdentityPage";
-import { DashboardPage } from "./pages/DashboardPage";
-import { DirectoryPage } from "./pages/directory/DirectoryPage";
-import { DirectoryUserPage } from "./pages/directory/DirectoryUserPage";
-import { IdentityDetailPage } from "./pages/identities/IdentityDetailPage";
-import { IdentityFormPage } from "./pages/identities/IdentityFormPage";
-import { IdentityListPage } from "./pages/identities/IdentityListPage";
-import { KnowledgePage } from "./pages/knowledge/KnowledgePage";
-import { CampaignDetailPage } from "./pages/governance/CampaignDetailPage";
-import { GovernancePage } from "./pages/governance/GovernancePage";
 import { LoginPage } from "./pages/LoginPage";
-import { NotFoundPage } from "./pages/NotFoundPage";
-import { AccessRequestDetailPage } from "./pages/requests/AccessRequestDetailPage";
-import { AccessRequestListPage } from "./pages/requests/AccessRequestListPage";
-import { TicketDetailPage } from "./pages/tickets/TicketDetailPage";
-import { TicketListPage } from "./pages/tickets/TicketListPage";
-import { WorkflowDetailPage } from "./pages/workflows/WorkflowDetailPage";
-import { WorkflowListPage } from "./pages/workflows/WorkflowListPage";
+import { Loading } from "./components/ui";
+import { ToastProvider } from "./components/Toast";
+import { ThemeProvider } from "./theme/ThemeContext";
+
+// Each page is its own bundle chunk, loaded the first time it is opened.
+const AdministrationPage = lazy(() => import("./pages/admin/AdministrationPage").then((m) => ({ default: m.AdministrationPage })));
+const AuditReportsPage = lazy(() => import("./pages/audit/AuditReportsPage").then((m) => ({ default: m.AuditReportsPage })));
+const AnalyticsPage = lazy(() => import("./pages/analytics/AnalyticsPage").then((m) => ({ default: m.AnalyticsPage })));
+const RiskIdentityPage = lazy(() => import("./pages/analytics/RiskIdentityPage").then((m) => ({ default: m.RiskIdentityPage })));
+const DashboardPage = lazy(() => import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
+const DirectoryPage = lazy(() => import("./pages/directory/DirectoryPage").then((m) => ({ default: m.DirectoryPage })));
+const DirectoryUserPage = lazy(() => import("./pages/directory/DirectoryUserPage").then((m) => ({ default: m.DirectoryUserPage })));
+const IdentityDetailPage = lazy(() => import("./pages/identities/IdentityDetailPage").then((m) => ({ default: m.IdentityDetailPage })));
+const IdentityFormPage = lazy(() => import("./pages/identities/IdentityFormPage").then((m) => ({ default: m.IdentityFormPage })));
+const IdentityListPage = lazy(() => import("./pages/identities/IdentityListPage").then((m) => ({ default: m.IdentityListPage })));
+const KnowledgePage = lazy(() => import("./pages/knowledge/KnowledgePage").then((m) => ({ default: m.KnowledgePage })));
+const CampaignDetailPage = lazy(() => import("./pages/governance/CampaignDetailPage").then((m) => ({ default: m.CampaignDetailPage })));
+const GovernancePage = lazy(() => import("./pages/governance/GovernancePage").then((m) => ({ default: m.GovernancePage })));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
+const AccessRequestDetailPage = lazy(() => import("./pages/requests/AccessRequestDetailPage").then((m) => ({ default: m.AccessRequestDetailPage })));
+const AccessRequestListPage = lazy(() => import("./pages/requests/AccessRequestListPage").then((m) => ({ default: m.AccessRequestListPage })));
+const TicketDetailPage = lazy(() => import("./pages/tickets/TicketDetailPage").then((m) => ({ default: m.TicketDetailPage })));
+const TicketListPage = lazy(() => import("./pages/tickets/TicketListPage").then((m) => ({ default: m.TicketListPage })));
+const WorkflowDetailPage = lazy(() => import("./pages/workflows/WorkflowDetailPage").then((m) => ({ default: m.WorkflowDetailPage })));
+const WorkflowListPage = lazy(() => import("./pages/workflows/WorkflowListPage").then((m) => ({ default: m.WorkflowListPage })));
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, ready, signedOut } = useAuth();
@@ -34,7 +38,11 @@ function RequireAuth({ children }: { children: ReactNode }) {
     // After an explicit sign-out, do not send the next user back to the previous page.
     return <Navigate to="/login" replace state={signedOut ? undefined : { from: location.pathname }} />;
   }
-  return <Layout>{children}</Layout>;
+  return (
+    <Layout>
+      <Suspense fallback={<Loading label="Loading page..." />}>{children}</Suspense>
+    </Layout>
+  );
 }
 
 /** Hides pages the role cannot use. The API still enforces permissions itself. */
@@ -42,7 +50,7 @@ function RequirePermission({ permission, children }: { permission: Permission; c
   const { can } = useAuth();
   if (!can(permission)) {
     return (
-      <div role="alert" className="rounded-md bg-amber-50 p-4 text-sm text-amber-800">
+      <div role="alert" className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
         You do not have permission to view this page.
       </div>
     );
@@ -174,11 +182,15 @@ export function AppRoutes() {
 
 export function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <AppRoutes />
-      </BrowserRouter>
-    </AuthProvider>
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+            <AppRoutes />
+          </BrowserRouter>
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
   );
 }
 

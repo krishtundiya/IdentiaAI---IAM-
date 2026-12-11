@@ -1,8 +1,9 @@
 import { FormEvent, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Plus, Search } from "lucide-react";
 import { api } from "../../api/client";
 import { useApi } from "../../api/useApi";
+import { useOpenNewFromUrl } from "../../lib/useUrlState";
 import type { TicketMeta } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
 import {
@@ -128,17 +129,25 @@ export function TicketListPage() {
   const { can } = useAuth();
   const staff = can("ticket:process");
   const meta = useApi(() => api.ticketMeta(), []);
+  // Dashboard and notification links open this page pre-filtered (?status=open, ?open_only=1).
+  const [params] = useSearchParams();
   const [filters, setFilters] = useState({
     search: "",
-    status: "",
+    status: params.get("status") ?? "",
     category: "",
     priority: "",
-    open_only: false,
+    open_only: params.get("open_only") === "1",
     assigned_to_me: false,
   });
   const [searchInput, setSearchInput] = useState("");
   const [offset, setOffset] = useState(0);
-  const [creating, setCreating] = useState(false);
+  const [openNew, clearNew] = useOpenNewFromUrl();
+  const [creatingState, setCreatingState] = useState(false);
+  const creating = creatingState || openNew;
+  const setCreating = (value: boolean) => {
+    setCreatingState(value);
+    if (!value) clearNew();
+  };
   const list = useApi(
     () => api.tickets({ ...filters, limit: LIMIT, offset }),
     [filters, offset],

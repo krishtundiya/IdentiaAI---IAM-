@@ -190,3 +190,19 @@ This document records key technical decisions and explains *why* they were made 
 - **Decision:** A directory account's membership history includes grants and removals applied by access requests, workflows and certification remediation (`access_provisioned` / `access_revoked`) alongside manual directory edits. Each entry is labelled with its source.
 - **Why:** The history is where an analyst checks why someone has or lost access. Showing only manual edits made automated changes invisible there, even though they were audited.
 
+
+## ADR-048: Theme tokens drive the existing Tailwind palettes
+- **Decision:** The colour palettes the pages use (`slate`, `sky`, `emerald`, `amber`, `rose`, `violet`) read their values from CSS variables. A `.dark` class on `<html>` swaps the variables. `sky` becomes the product's blue accent.
+- **Why:** About 60 files already use these classes. Mapping them to tokens gave every page the new accent, WCAG AA contrast and a dark theme in one change, without rewriting pages. The trade-off is that a class name no longer says the exact colour (`text-slate-500` is light grey in dark mode). The rules are documented in `design-system.md`.
+
+## ADR-049: Pages are loaded on demand
+- **Decision:** Every page except sign-in is imported with `React.lazy` and shown inside a `Suspense` fallback.
+- **Why:** The single 370 KB bundle loaded every page at sign-in. The entry bundle is now 228 KB, and each page is loaded the first time it is opened.
+
+## ADR-050: Shell notifications are derived, not stored
+- **Decision:** The notification menu shows live counts from existing list endpoints (approvals, assigned review items, failed workflows, open tickets, the user's pending requests). It refreshes when opened and every 60 seconds. There is no notification table and no read/unread state.
+- **Why:** It shows real work without adding backend state that could drift from the records. A stored feed with read state can be added later if needed (roadmap).
+
+## ADR-051: List views take their filters from the address
+- **Decision:** Tabs and the main filters can be set from the page address (`/requests?tab=approvals`, `/workflows?status=failed`, `/tickets?open_only=1`, `/identities?status=active`, `?new=1` to open a form). The access-request tabs and status filter also write back to the address.
+- **Why:** Dashboard tiles and notifications must open the exact list they count, and filtered views should survive a refresh and be shareable.

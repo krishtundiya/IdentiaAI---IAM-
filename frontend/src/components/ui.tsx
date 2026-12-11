@@ -1,5 +1,7 @@
 import { ReactNode, useState } from "react";
-import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Inbox, Loader2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { AlertCircle, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Inbox, Loader2 } from "lucide-react";
+import { Modal } from "./Modal";
 
 export function PageHeader({
   title,
@@ -12,11 +14,11 @@ export function PageHeader({
 }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
-        {description && <p className="mt-1 text-sm text-slate-600">{description}</p>}
+      <div className="min-w-0">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
+        {description && <p className="mt-1 max-w-3xl text-sm text-slate-600">{description}</p>}
       </div>
-      {actions && <div className="flex gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );
 }
@@ -31,12 +33,8 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={`rounded-lg border border-slate-200 bg-white p-5 shadow-sm ${className}`}>
-      {title && (
-        <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-500">
-          {title}
-        </h2>
-      )}
+    <section className={`rounded-xl border border-slate-200 bg-white p-5 ${className}`}>
+      {title && <h2 className="mb-4 text-base font-semibold text-slate-900">{title}</h2>}
       {children}
     </section>
   );
@@ -80,12 +78,69 @@ export function SuccessBanner({ message }: { message: string }) {
   );
 }
 
-export function EmptyState({ message }: { message: string }) {
+export function EmptyState({ message, action }: { message: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 p-8 text-center text-sm text-slate-500">
-      <Inbox className="h-8 w-8 text-slate-300" />
+    <div className="flex flex-col items-center gap-2 p-8 text-center text-sm text-slate-600">
+      <Inbox className="h-8 w-8 text-slate-400" aria-hidden />
       <span>{message}</span>
+      {action}
     </div>
+  );
+}
+
+/** Placeholder blocks shown while a section loads, so the layout does not jump. */
+export function Skeleton({ lines = 3, className = "" }: { lines?: number; className?: string }) {
+  return (
+    <div role="status" aria-label="Loading" className={`space-y-2 ${className}`}>
+      {Array.from({ length: lines }, (_, i) => (
+        <div key={i} className="h-4 animate-pulse rounded bg-slate-100" style={{ width: `${90 - i * 12}%` }} />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A metric that is also a work queue: the number comes from the API and the tile opens
+ * the list it counts. Tone only marks values that need attention.
+ */
+export function StatCard({
+  label,
+  value,
+  to,
+  hint,
+  icon,
+  tone = "neutral",
+}: {
+  label: string;
+  value: number | string;
+  to?: string;
+  hint?: string;
+  icon?: ReactNode;
+  tone?: "neutral" | "attention";
+}) {
+  const valueClass = tone === "attention" ? "text-rose-700" : "text-slate-900";
+  const body = (
+    <>
+      <div className="flex items-center justify-between gap-2 text-slate-600">
+        <span className="text-sm font-medium">{label}</span>
+        {icon && <span aria-hidden>{icon}</span>}
+      </div>
+      <div className={`mt-2 text-3xl font-semibold tabular-nums ${valueClass}`}>{value}</div>
+      {hint && <div className="mt-1 text-xs text-slate-600">{hint}</div>}
+      {to && (
+        <div className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-medium text-sky-700">
+          Open <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+        </div>
+      )}
+    </>
+  );
+  const base = "flex flex-col rounded-xl border border-slate-200 bg-white p-4";
+  return to ? (
+    <Link to={to} className={`${base} transition-colors hover:border-sky-300 hover:bg-slate-50`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={base}>{body}</div>
   );
 }
 
@@ -225,47 +280,33 @@ export function ConfirmDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="confirm-title"
-        className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
-      >
-        <h2 id="confirm-title" className="text-lg font-semibold text-slate-900">
-          {title}
-        </h2>
-        <p className="mt-2 text-sm text-slate-600">{message}</p>
-        {requireReason && (
-          <label className="mt-4 block text-sm">
-            <span className="font-medium text-slate-700">Reason (required)</span>
-            <textarea
-              className="input mt-1"
-              rows={3}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-            />
-          </label>
-        )}
-        {extra && <div className="mt-3">{extra}</div>}
-        {error && (
-          <div className="mt-3">
-            <ErrorBanner message={error} />
-          </div>
-        )}
-        <div className="mt-5 flex justify-end gap-2">
+    <Modal
+      title={title}
+      description={message}
+      onClose={() => !busy && onCancel()}
+      footer={
+        <>
           <button className="btn-secondary" onClick={onCancel} disabled={busy}>
             Cancel
           </button>
-          <button
-            className={danger ? "btn-danger" : "btn-primary"}
-            onClick={submit}
-            disabled={!valid || busy}
-          >
+          <button className={danger ? "btn-danger" : "btn-primary"} onClick={submit} disabled={!valid || busy}>
             {busy ? "Working..." : confirmLabel}
           </button>
+        </>
+      }
+    >
+      {requireReason && (
+        <label className="mt-4 block text-sm">
+          <span className="font-medium text-slate-700">Reason (required)</span>
+          <textarea className="input mt-1" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
+        </label>
+      )}
+      {extra && <div className="mt-3">{extra}</div>}
+      {error && (
+        <div className="mt-3">
+          <ErrorBanner message={error} />
         </div>
-      </div>
-    </div>
+      )}
+    </Modal>
   );
 }

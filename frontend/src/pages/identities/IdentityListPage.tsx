@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Plus, Search } from "lucide-react";
 import { api } from "../../api/client";
 import { useApi } from "../../api/useApi";
@@ -22,7 +22,9 @@ export function IdentityListPage() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [departmentId, setDepartmentId] = useState("");
-  const [status, setStatus] = useState("");
+  // Dashboard links open this page pre-filtered (?status=active).
+  const [params] = useSearchParams();
+  const [status, setStatus] = useState(params.get("status") ?? "");
   const [offset, setOffset] = useState(0);
 
   // Debounce typing so every keystroke does not hit the API.
