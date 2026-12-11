@@ -2,14 +2,14 @@
 
 This document tracks the work to turn IDENTIA AI into a coherent enterprise IAM product demonstration. It is the hand-over point between work sessions: read it before continuing.
 
-Branch: `enterprise-ui-transformation` (built on `phase-14-portfolio-docs`).
+Branches: `enterprise-ui-transformation` (Phase 3, built on `phase-14-portfolio-docs`), then `enterprise-phase-4-modules` (Phase 4, built on Phase 3).
 
 | Phase | Scope | Status |
 |---|---|---|
 | 1. Audit | Inspect the whole project and report problems and priorities | Done |
 | 2. Design direction | Design system, layout and page-by-page plan; owner approval | Done (approved) |
-| 3. Core UI | Design tokens, themes, application shell, dashboard, shared components | Done, pending owner review |
-| 4. Modules | Move every page to the shared components; page-level fixes | Not started |
+| 3. Core UI | Design tokens, themes, application shell, dashboard, shared components | Done (pushed) |
+| 4. Modules | Move every page to the shared components; page-level fixes | Done, pending owner review |
 | 5. Functional and security | Missing workflows, backend gaps, permissions, validation | Not started |
 | 6. Testing and refinement | Full test pass, page inspection, responsive checks | Not started |
 | 7. Documentation | GitHub documents, user guide, technical documentation | Not started |
@@ -90,9 +90,39 @@ The detail is in [design-system.md](design-system.md).
 - Pages still use their own tab markup (6 pages), inline dates and older table markup.
 - Page titles do not all match the new navigation labels (for example "JML Workflows" and "IAM Ticket Intelligence").
 
-## Next session: Phase 4 plan
+## Phase 4: module transformation
 
-1. Move each page to `Tabs`, `formatDate`, `SortableHeader`, `StatCard` and `Modal`. Make titles match the navigation labels.
-2. Fix the page-level accessibility findings above.
-3. Redesign the identity profile, ticket workspace, access-request detail and certification review screens, following the canvas.
-4. Keep all business logic and API calls unchanged. Add tests for each page touched.
+Branch `enterprise-phase-4-modules`. Business rules and API calls are unchanged, except for one backend addition noted below.
+
+**Shared patterns adopted across pages**
+- Six pages use the shared `Tabs`, and the selected tab is kept in the address: Analytics, Directory, Governance, Identity profile, Knowledge base, Audit & reports.
+- All dates go through `formatDate` and `formatDateTime`; no page formats dates itself.
+- Page titles match the navigation labels (for example "Joiner · mover · leaver", "Knowledge base", "Risk analytics").
+- Table headers carry `scope="col"`. Scrolling table areas can be reached with the keyboard.
+
+**Redesigned screens**
+- **Identity profile:** a header with actions; an "At a glance" row (applications, elevated access, pending requests, open tickets, risk); tabs for access, requests, tickets and history; a side panel with employment facts and the directory account.
+  - Backend: an identity's requests now name the group, application, request type and current stage, and history entries name the person who acted (`employee_service.related_requests`, `identity_history`). One backend test added.
+- **Ticket workspace:** a header with the requester and badges; description, AI assistance, conversation and activity in the main column; details, status update, and assignment and escalation in the side panel.
+- **Access request detail:** a header with type, access and identity; a progress timeline that starts with "Submitted" and names who decided each stage and when; policy checks; a details panel. Approvers can add an optional comment, which is sent with the decision.
+- **Certification campaign:** a header with status and actions, a progress card and totals as stat cards. The item filter is kept in the address (`?items=`). Reviewers can add an optional comment when retaining access.
+
+**Accessibility fixes**
+- Connector buttons on the workflows page: the screen-reader name now matches the visible text.
+- Heading order fixed on the analytics, audit and ticket pages.
+- Side panels and the main sidebar have distinct landmark names.
+
+**Evidence**
+- Frontend: `vitest` 69 passed (3 new tests); `tsc` clean; `vite build` OK.
+- Backend: ruff clean; identity tests 13 passed (1 new). Full suite: see the end-of-phase report.
+- axe across all four roles in light and dark, now also covering the identity, request, ticket and campaign detail pages: **0 findings**.
+- Mobile (390 px): the drawer holds all links; the identities and ticket pages do not scroll sideways.
+- Screenshots of each redesigned screen were checked with no browser errors.
+
+**Left for later phases**
+- `SortableHeader` is used on the identity access table only; other tables keep their existing order. Not changed, to avoid altering page behaviour without tests.
+- No manual click-through by the owner yet.
+
+## Next: Phase 5 (functional and security)
+
+Review missing workflows, backend gaps, permission checks and input validation, as set out in the transformation brief.

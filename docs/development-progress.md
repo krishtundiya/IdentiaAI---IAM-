@@ -230,3 +230,11 @@ Tracked in [transformation-progress.md](transformation-progress.md).
 - **Completed:** design tokens with light and dark themes; grouped, collapsible navigation with a mobile drawer; breadcrumbs; `Ctrl+K` search; live notification counts; account menu; role-specific dashboards with linked work queues; shared Modal, Drawer, Tabs, Popover, Toast, StatCard, Skeleton and sortable-header components; on-demand page loading. See [design-system.md](design-system.md) and ADR-048 to ADR-051.
 - **Evidence:** frontend `vitest` — 66 passed; `tsc` clean; `vite build` OK (entry bundle 228 KB, down from 370 KB). axe across all roles in light and dark: colour-contrast failures 49 → 0, no new findings from the shell. No backend changes.
 - **Not yet tested:** manual click-through by the owner (please verify).
+
+### Transformation Phase 4 — Modules: shared patterns and redesigned screens
+- **Status:** Testing (implemented; pending owner verification)
+- **Branch:** `enterprise-phase-4-modules` (built on `enterprise-ui-transformation`)
+- **Completed:** shared tabs with the tab in the address on six pages; shared date formatting everywhere; page titles match navigation; redesigned identity profile, ticket workspace, access request detail and certification campaign screens; optional approval and retain comments; page-level accessibility fixes. Backend: identity requests name the access and stage, and history names the actor.
+- **Evidence:** frontend `vitest` — 69 passed; `tsc` clean; `vite build` OK. Backend ruff clean; new identity test passes. axe across all roles in light and dark, including four detail pages: 0 findings.
+- **Not yet tested:** manual click-through by the owner (please verify).
+

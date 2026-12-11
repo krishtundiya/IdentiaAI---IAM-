@@ -71,4 +71,4 @@ Hiding navigation is a convenience only: the API enforces every permission.
 
 ## Adoption status
 
-The tokens, theme, shell, dashboard and shared components are in place (transformation Phase 3). Individual pages still use some older patterns: their own tab markup, inline date formatting and status colour maps. They will move to the shared components page by page in Phase 4.
+The tokens, theme, shell, dashboard and shared components are in place (transformation Phase 3). In Phase 4 every page moved to the shared `Tabs` and date formatters, and the identity, ticket, access request and campaign screens adopted the detail layout: a header section, a main column and a labelled side panel (`<aside aria-label=...>`). `SortableHeader` is so far used only on the identity access table.
