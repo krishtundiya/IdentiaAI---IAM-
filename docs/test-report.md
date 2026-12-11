@@ -7,7 +7,7 @@
 
 | Area | Result |
 | :--- | :--- |
-| Backend tests (`pytest`) | 451 passed, 0 failed, 0 warnings |
+| Backend tests (`pytest`) | 452 passed, 0 failed, 0 warnings |
 | Frontend tests (`vitest`) | 51 passed, no React Router warnings |
 | TypeScript (`tsc --noEmit`, with `noUnusedLocals` / `noUnusedParameters`) | clean |
 | Lint (`ruff`) | clean |

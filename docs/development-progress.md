@@ -215,7 +215,7 @@
     - Membership history left out automated changes (ADR-047).
     - Ticket analysis could list the same SOP twice.
     - The wording of a blocked-grant message read like a pass.
-- **Evidence:** backend `pytest` — 451 passed; `ruff` clean; `alembic check` clean. Frontend `vitest` — 51 passed; `tsc` clean; `vite build` OK. Fresh clone following the README: install, migrate, seed, run and tests succeed with the mock AI provider and no API key. Secret scan of the working tree and history: no secrets.
+- **Evidence:** backend `pytest` — 452 passed; `ruff` clean; `alembic check` clean. Frontend `vitest` — 51 passed; `tsc` clean; `vite build` OK. Fresh clone following the README: install, migrate, seed, run and tests succeed with the mock AI provider and no API key. Secret scan of the working tree and history: no secrets.
 - **Not yet tested:** manual click-through by the owner (please verify).
 - **Upgrading an existing local DB:** no migration needed; optionally `python -m app.seed.seed_data --reset --yes`.
 

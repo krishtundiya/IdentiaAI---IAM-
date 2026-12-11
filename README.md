@@ -171,7 +171,7 @@ The Gemini provider is optional and has not been tested against the live service
 
 ```powershell
 cd backend
-python -m pytest              # 451 tests (about 11 minutes)
+python -m pytest              # 452 tests (about 11 minutes)
 python -m ruff check .
 cd ..\frontend
 npm test                      # 51 Vitest tests

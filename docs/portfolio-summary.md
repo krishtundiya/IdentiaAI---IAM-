@@ -9,7 +9,7 @@
 - Added AI ticket triage and a cited SOP assistant behind a provider interface, with a deterministic offline mock provider and an optional Gemini provider. All AI output is checked against a schema, and the AI cannot approve, grant or revoke access.
 - Implemented 11 deterministic, evidence-backed risk rules (for example impossible travel, orphaned access and off-hours privileged grants), with analyst triage.
 - Built an append-only audit trail, enforced in the ORM and by database triggers, with before/after state, plus ten reports with role-scoped CSV export.
-- Wrote 451 backend and 51 frontend tests. They include five end-to-end IAM journeys and security tests that call all 110 API operations as every role. A self-review found 11 defects, all fixed (with regression tests where testable), including a leaver-login bypass and a workflow SoD bypass.
+- Wrote 452 backend and 51 frontend tests. They include five end-to-end IAM journeys and security tests that call all 110 API operations as every role. A self-review found 11 defects, all fixed (with regression tests where testable), including a leaver-login bypass and a workflow SoD bypass.
 
 ## What is implemented
 
