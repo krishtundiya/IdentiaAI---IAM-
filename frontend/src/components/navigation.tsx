@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import {
   Activity,
+  AppWindow,
   BookOpen,
   CheckSquare,
   FileText,
@@ -71,6 +72,9 @@ export function buildNavigation(user: User | null, can: Can): NavGroup[] {
           icon: <CheckSquare className={icon} />,
           keywords: "approvals roles entitlements request access",
         },
+        ...(can("employee:read_all")
+          ? [{ to: "/applications", label: "Applications", icon: <AppWindow className={icon} />, keywords: "catalogue groups entitlements systems" }]
+          : []),
       ],
     },
     {

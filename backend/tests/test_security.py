@@ -93,9 +93,11 @@ STAFF_ONLY = [
     ("POST", "/access-requests/1/provision"), ("POST", "/rbac/employees/1/roles"),
     ("POST", "/certifications"), ("POST", "/sod/scan"), ("GET", "/analytics/overview"),
     ("GET", "/reports/sod_conflicts"), ("POST", "/tickets/1/analyze"),
+    ("GET", "/rbac/applications"),
 ]
 ADMIN_ONLY = [("GET", "/audit-logs"), ("GET", "/admin/users"), ("POST", "/sod/rules"),
-              ("POST", "/workflows/connectors/1"), ("POST", "/knowledge/documents")]
+              ("POST", "/workflows/connectors/1"), ("POST", "/knowledge/documents"),
+              ("PATCH", "/admin/users/1"), ("POST", "/admin/users/1/reset-password")]
 
 
 @pytest.mark.parametrize("role", ["employee", "manager"])

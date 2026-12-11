@@ -207,7 +207,7 @@ function StaffDashboard() {
           <StatCard label="Total identities" value={m.total_identities} to="/identities" icon={<Users className={icon} />} />
           <StatCard label="Active" value={m.active_identities} to="/identities?status=active" icon={<UserCheck className={icon} />} />
           <StatCard label="Not active" value={m.inactive_identities} hint="Inactive, on leave or terminated" icon={<UserX className={icon} />} />
-          <StatCard label="Applications" value={m.applications} hint="Active applications in the catalogue" icon={<AppWindow className={icon} />} />
+          <StatCard label="Applications" value={m.applications} hint="Active applications in the catalogue" to="/applications" icon={<AppWindow className={icon} />} />
         </div>
       </section>
 

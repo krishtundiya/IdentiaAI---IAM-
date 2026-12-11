@@ -27,6 +27,9 @@ class AppUser(Base):
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime(), server_default=func.now(), nullable=False
     )
+    # Set when the password changes or is reset. Tokens carry this as their `cv` claim and
+    # stop working when it changes, so a password change ends the account's other sessions.
+    credentials_changed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
 
 class RevokedToken(Base):

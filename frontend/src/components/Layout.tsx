@@ -1,9 +1,10 @@
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { Bell, ChevronRight, LogOut, Menu, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck, Sun, UserRound } from "lucide-react";
+import { Bell, ChevronRight, KeyRound, LogOut, Menu, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck, Sun, UserRound } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { useAttention } from "../api/useAttention";
 import { useTheme, ThemeChoice } from "../theme/ThemeContext";
+import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { CommandPalette } from "./CommandPalette";
 import { Drawer } from "./Modal";
 import { breadcrumbsFor, buildNavigation, NavGroup } from "./navigation";
@@ -154,8 +155,10 @@ function initials(name: string): string {
 function ProfileMenu() {
   const { user, logout } = useAuth();
   const { choice, setChoice } = useTheme();
+  const [changing, setChanging] = useState(false);
   if (!user) return null;
   return (
+    <>
     <Popover
       panelLabel="Account"
       buttonClassName="flex h-10 items-center gap-2 rounded-md border border-slate-300 bg-white pl-1 pr-2 text-sm text-slate-900 hover:bg-slate-50"
@@ -202,6 +205,16 @@ function ProfileMenu() {
             </div>
           </fieldset>
           <div className="border-t border-slate-200 p-2">
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                setChanging(true);
+              }}
+              className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-slate-700 hover:bg-slate-50"
+            >
+              <KeyRound className="h-4 w-4" aria-hidden /> Change password
+            </button>
             <button type="button" onClick={() => void logout()} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-slate-700 hover:bg-slate-50">
               <LogOut className="h-4 w-4" aria-hidden /> Sign out
             </button>
@@ -210,6 +223,8 @@ function ProfileMenu() {
         </div>
       )}
     </Popover>
+    {changing && <ChangePasswordDialog onClose={() => setChanging(false)} />}
+    </>
   );
 }
 

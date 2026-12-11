@@ -14,6 +14,8 @@ interface AuthState {
   signedOut: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  /** Change your own password. Other sessions end; this tab keeps working with a new token. */
+  changePassword: (current: string, next: string) => Promise<void>;
   can: (permission: Permission) => boolean;
 }
 
@@ -54,6 +56,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(result.user);
   }, []);
 
+  const changePassword = useCallback(async (current: string, next: string) => {
+    const result = await api.changePassword(current, next);
+    sessionStorage.setItem(STORAGE_KEY, result.access_token);
+    setAuthToken(result.access_token);
+    setUser(result.user);
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await api.logout();
@@ -65,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, ready, signedOut, login, logout, can: (p) => can(user?.role, p) }}
+      value={{ user, ready, signedOut, login, logout, changePassword, can: (p) => can(user?.role, p) }}
     >
       {children}
     </AuthContext.Provider>

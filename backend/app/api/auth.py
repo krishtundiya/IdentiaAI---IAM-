@@ -3,9 +3,10 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import AuthContext, get_auth_context, get_current_user
 from app.core.database import get_db
+from app.core.rate_limit import check_rate_limit
 from app.models import AppUser
-from app.schemas.auth import LoginRequest, TokenResponse, UserOut
-from app.services import auth_service
+from app.schemas.auth import LoginRequest, PasswordChangeIn, TokenResponse, UserOut
+from app.services import account_service, auth_service
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -35,3 +36,16 @@ def logout(ctx: AuthContext = Depends(get_auth_context), db: Session = Depends(g
 @router.get("/me", response_model=UserOut)
 def me(user: AppUser = Depends(get_current_user)) -> AppUser:
     return user
+
+
+@router.post("/change-password", response_model=TokenResponse)
+def change_password(body: PasswordChangeIn, ctx: AuthContext = Depends(get_auth_context),
+                    db: Session = Depends(get_db)) -> TokenResponse:
+    """Change your own password. Other sessions end; this one gets a fresh token."""
+    check_rate_limit(f"password-change:{ctx.user.id}", 5,
+                     message="Too many password change attempts. Wait a minute and try again.")
+    token, expires = account_service.change_own_password(
+        db, ctx.user, body.current_password, body.new_password)
+    return TokenResponse(access_token=token, expires_at=expires,
+                         user=UserOut.model_validate(ctx.user))
+

@@ -1,11 +1,18 @@
 from fastapi import APIRouter, Depends, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_permission
 from app.core.database import get_db
 from app.core.permissions import Permission
-from app.models import AccessGroup, Application, AppUser
+from app.models import (
+    AccessGroup,
+    Application,
+    AppUser,
+    EmployeeGroup,
+    Entitlement,
+    GroupEntitlement,
+)
 from app.schemas.access_request import (
     EffectiveAccess,
     ExcessiveAccessRow,
@@ -33,6 +40,37 @@ def requestable_groups(user: AppUser = Depends(get_current_user),
     return [{"group_id": g.id, "group_name": g.name, "application": a.name,
              "application_id": a.id,
              "risk_level": g.risk_level, "description": g.description} for g, a in rows]
+
+
+@router.get("/applications")
+def application_catalogue(
+    user: AppUser = Depends(require_permission(Permission.EMPLOYEE_READ_ALL)),
+    db: Session = Depends(get_db),
+) -> list[dict]:
+    """Applications with their access groups, entitlements and current holder counts."""
+    holders = dict(db.execute(
+        select(EmployeeGroup.group_id, func.count())
+        .where(EmployeeGroup.status == "active")
+        .group_by(EmployeeGroup.group_id)).all())
+    ents: dict[int, list[dict]] = {}
+    for group_id, ent in db.execute(
+            select(GroupEntitlement.group_id, Entitlement)
+            .join(Entitlement, Entitlement.id == GroupEntitlement.entitlement_id)
+            .order_by(Entitlement.name)).all():
+        ents.setdefault(group_id, []).append({"name": ent.name, "risk_level": ent.risk_level})
+    out = []
+    for app_row in db.scalars(select(Application).order_by(Application.name)).all():
+        groups = sorted(app_row.access_groups, key=lambda g: g.name)
+        out.append({
+            "id": app_row.id, "name": app_row.name,
+            "application_type": app_row.application_type,
+            "description": app_row.description, "is_active": app_row.is_active,
+            "connector_status": app_row.connector_status,
+            "groups": [{"id": g.id, "name": g.name, "description": g.description,
+                        "risk_level": g.risk_level, "holders": holders.get(g.id, 0),
+                        "entitlements": ents.get(g.id, [])} for g in groups],
+        })
+    return out
 
 
 @router.get("/employees/{employee_id}/effective-access", response_model=EffectiveAccess)

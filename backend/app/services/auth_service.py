@@ -9,6 +9,7 @@ from app.core.security import (
     TokenError,
     burn_password_check,
     create_access_token,
+    credentials_version,
     decode_access_token,
     verify_password,
 )
@@ -90,7 +91,8 @@ def authenticate(db: Session, email: str, password: str) -> tuple[AppUser, str, 
         raise AuthenticationError
 
     _failures.pop(key, None)
-    token, _jti, expires = create_access_token(user.id)
+    token, _jti, expires = create_access_token(
+        user.id, credentials_version(user.credentials_changed_at))
     record_audit(
         db, actor_user_id=user.id, action="login_success", target_type="app_user",
         target_id=user.id,
@@ -107,6 +109,9 @@ def resolve_user_from_token(db: Session, token: str) -> tuple[AppUser, dict]:
     user = db.get(AppUser, int(payload["sub"]))
     if user is None or not user.is_active or not identity_allows_login(db, user):
         raise TokenError("User is not active.")
+    if payload.get("cv", 0) != credentials_version(user.credentials_changed_at):
+        # Issued before the last password change or reset: that session has ended.
+        raise TokenError("Token predates a credential change.")
     return user, payload
 
 

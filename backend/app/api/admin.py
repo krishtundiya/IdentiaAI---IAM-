@@ -10,9 +10,9 @@ from app.api.deps import require_permission
 from app.core.database import get_db
 from app.core.permissions import Permission
 from app.models import AppUser
-from app.schemas.auth import UserOut
+from app.schemas.auth import AccountUpdateIn, PasswordResetIn, PasswordResetOut, UserOut
 from app.schemas.common import Page
-from app.services import audit_query
+from app.services import account_service, audit_query
 
 router = APIRouter(tags=["Administration"])
 
@@ -119,3 +119,22 @@ def list_app_users(
     total = db.scalar(select(func.count()).select_from(AppUser)) or 0
     rows = db.scalars(select(AppUser).order_by(AppUser.id).limit(limit).offset(offset)).all()
     return Page(items=list(rows), total=total, limit=limit, offset=offset)
+
+
+@router.patch("/admin/users/{user_id}", response_model=UserOut)
+def update_app_user(user_id: int, body: AccountUpdateIn,
+                    actor: AppUser = Depends(require_permission(Permission.USER_ADMIN)),
+                    db: Session = Depends(get_db)):
+    """Enable or disable a login account, or change its role. Audited with a reason."""
+    return account_service.update_account(db, actor, user_id, is_active=body.is_active,
+                                          role=body.role, reason=body.reason.strip())
+
+
+@router.post("/admin/users/{user_id}/reset-password", response_model=PasswordResetOut)
+def reset_app_user_password(user_id: int, body: PasswordResetIn,
+                            actor: AppUser = Depends(require_permission(Permission.USER_ADMIN)),
+                            db: Session = Depends(get_db)):
+    """Set a random temporary password, shown once, and end the account's sessions."""
+    temporary = account_service.reset_password(db, actor, user_id, body.reason.strip())
+    return PasswordResetOut(temporary_password=temporary)
+

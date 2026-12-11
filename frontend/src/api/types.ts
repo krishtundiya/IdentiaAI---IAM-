@@ -538,6 +538,24 @@ export interface CatalogGroup {
   description: string | null;
 }
 
+/** Application catalogue (IAM staff): groups with entitlements and current holder counts. */
+export interface CatalogApplication {
+  id: number;
+  name: string;
+  application_type: string;
+  description: string | null;
+  is_active: boolean;
+  connector_status: string;
+  groups: {
+    id: number;
+    name: string;
+    description: string | null;
+    risk_level: string;
+    holders: number;
+    entitlements: { name: string; risk_level: string }[];
+  }[];
+}
+
 export interface RoleInfo {
   id: number;
   name: string;

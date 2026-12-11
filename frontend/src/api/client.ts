@@ -11,6 +11,7 @@ import type {
   CampaignDetail,
   CampaignInput,
   CampaignSummary,
+  CatalogApplication,
   CatalogGroup,
   Connector,
   DashboardSummary,
@@ -158,6 +159,13 @@ export const api = {
     post<TokenResponse>("/auth/login", { email, password }),
   logout: () => post<void>("/auth/logout"),
   me: () => request<User>("/auth/me"),
+  changePassword: (current_password: string, new_password: string) =>
+    post<TokenResponse>("/auth/change-password", { current_password, new_password }),
+  updateAppUser: (id: number, change: { is_active?: boolean; role?: string; reason: string }) =>
+    request<User>(`/admin/users/${id}`, { method: "PATCH", body: JSON.stringify(change) }),
+  resetAppUserPassword: (id: number, reason: string) =>
+    post<{ temporary_password: string }>(`/admin/users/${id}/reset-password`, { reason }),
+  applications: () => request<CatalogApplication[]>("/rbac/applications"),
   adminUsers: (limit: number, offset: number) => request<Page<User>>(`/admin/users${query({ limit, offset })}`),
   dashboard: () => request<DashboardSummary>("/dashboard/summary"),
   departments: () => request<Department[]>("/departments"),

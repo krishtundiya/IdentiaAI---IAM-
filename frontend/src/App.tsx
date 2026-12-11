@@ -10,6 +10,7 @@ import { ThemeProvider } from "./theme/ThemeContext";
 
 // Each page is its own bundle chunk, loaded the first time it is opened.
 const AdministrationPage = lazy(() => import("./pages/admin/AdministrationPage").then((m) => ({ default: m.AdministrationPage })));
+const ApplicationsPage = lazy(() => import("./pages/applications/ApplicationsPage").then((m) => ({ default: m.ApplicationsPage })));
 const AuditReportsPage = lazy(() => import("./pages/audit/AuditReportsPage").then((m) => ({ default: m.AuditReportsPage })));
 const AnalyticsPage = lazy(() => import("./pages/analytics/AnalyticsPage").then((m) => ({ default: m.AnalyticsPage })));
 const RiskIdentityPage = lazy(() => import("./pages/analytics/RiskIdentityPage").then((m) => ({ default: m.RiskIdentityPage })));
@@ -121,6 +122,14 @@ export function AppRoutes() {
                 }
               />
               <Route path="/requests" element={<AccessRequestListPage />} />
+              <Route
+                path="/applications"
+                element={
+                  <RequirePermission permission="employee:read_all">
+                    <ApplicationsPage />
+                  </RequirePermission>
+                }
+              />
               <Route path="/requests/:id" element={<AccessRequestDetailPage />} />
               <Route
                 path="/governance"
