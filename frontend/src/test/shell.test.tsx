@@ -217,6 +217,8 @@ describe("shared components", () => {
     mockApi({
       "GET /auth/me": () => analyst,
       "GET /employees/8/access": () => [],
+      "GET /employees/8/requests": () => [],
+      "GET /employees/8/tickets": () => [],
       "GET /employees/8": () => ({ id: 8, name: "Maya Kim", employee_number: "SYN-1008", email: "m@identia.local", job_title: "Specialist", department_id: 2, manager_id: 2, employment_status: "active", ad_username: "syn_maya", ad_account_locked: false, ad_account_enabled: true, department_name: "Information Security", manager_name: "Elena Rostova", direct_report_count: 0, created_at: "2026-12-01T00:00:00Z" }),
     });
     renderApp("/identities/8", { loggedInAs: analyst });

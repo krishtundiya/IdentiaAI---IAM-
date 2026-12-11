@@ -97,8 +97,12 @@ class RequestSummary(BaseModel):
 
     id: int
     group_id: int
+    group_name: str
+    application_name: str
+    request_type: str
     justification: str
     status: str
+    current_stage: str | None
     created_at: datetime
 
 
@@ -117,6 +121,7 @@ class HistoryEntry(BaseModel):
     id: int
     action: str
     actor_user_id: int | None
+    actor_name: str | None = None
     created_at: datetime
     details: dict
 

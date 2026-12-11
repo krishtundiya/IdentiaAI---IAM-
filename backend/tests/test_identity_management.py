@@ -139,3 +139,22 @@ def test_manager_change_rejects_reporting_loop(client, login, db):
                      json={"manager_id": other_head.id, "department_id": other_head.department_id},
                      headers=h)
     assert r.status_code == 200 and r.json()["manager_id"] == other_head.id
+
+
+def test_identity_requests_name_the_access_and_history_names_the_actor(client, login, db):
+    from app.models import AccessGroup, AccessRequest, Application
+
+    h = login("analyst")
+    req = db.scalar(select(AccessRequest))
+    rows = client.get(f"{API}/employees/{req.employee_id}/requests", headers=h).json()
+    row = next(r for r in rows if r["id"] == req.id)
+    group = db.get(AccessGroup, req.group_id)
+    assert row["group_name"] == group.name
+    assert row["application_name"] == db.get(Application, group.application_id).name
+    assert row["request_type"] == req.request_type and "current_stage" in row
+
+    emp_id = client.get(f"{API}/employees?status=active&limit=1", headers=h).json()["items"][0]["id"]
+    client.patch(f"{API}/employees/{emp_id}", json={"job_title": "Lead"}, headers=h)
+    history = client.get(f"{API}/employees/{emp_id}/history", headers=h).json()
+    me = client.get(f"{API}/auth/me", headers=h).json()
+    assert history[0]["actor_name"] == me["full_name"]

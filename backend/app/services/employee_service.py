@@ -119,11 +119,21 @@ def group_memberships(db: Session, emp: Employee) -> list[dict]:
     ]
 
 
-def related_requests(db: Session, emp: Employee) -> list[AccessRequest]:
-    return list(db.scalars(
-        select(AccessRequest).where(AccessRequest.employee_id == emp.id)
+def related_requests(db: Session, emp: Employee) -> list[dict]:
+    """The identity's access requests, with the group and application they are for."""
+    rows = db.execute(
+        select(AccessRequest, AccessGroup.name, Application.name)
+        .join(AccessGroup, AccessGroup.id == AccessRequest.group_id)
+        .join(Application, Application.id == AccessGroup.application_id)
+        .where(AccessRequest.employee_id == emp.id)
         .order_by(AccessRequest.id.desc())
-    ).all())
+    ).all()
+    return [
+        {"id": r.id, "group_id": r.group_id, "group_name": group, "application_name": app,
+         "request_type": r.request_type, "justification": r.justification, "status": r.status,
+         "current_stage": r.current_stage, "created_at": r.created_at}
+        for r, group, app in rows
+    ]
 
 
 def related_tickets(db: Session, emp: Employee) -> list[Ticket]:
@@ -133,15 +143,16 @@ def related_tickets(db: Session, emp: Employee) -> list[Ticket]:
 
 
 def identity_history(db: Session, emp: Employee) -> list[dict]:
-    rows = db.scalars(
-        select(AuditLog)
+    rows = db.execute(
+        select(AuditLog, AppUser.full_name)
+        .join(AppUser, AppUser.id == AuditLog.actor_user_id, isouter=True)
         .where(AuditLog.target_type == "employee", AuditLog.target_id == str(emp.id))
         .order_by(AuditLog.id.desc())
     ).all()
     return [
-        {"id": r.id, "action": r.action, "actor_user_id": r.actor_user_id,
+        {"id": r.id, "action": r.action, "actor_user_id": r.actor_user_id, "actor_name": actor,
          "created_at": r.created_at, "details": json.loads(r.details_json or "{}")}
-        for r in rows
+        for r, actor in rows
     ]
 
 

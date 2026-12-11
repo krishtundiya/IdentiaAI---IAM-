@@ -118,7 +118,7 @@ export function IdentityListPage() {
           <EmptyState message="No identities match these filters." />
         )}
         {list.data && list.data.items.length > 0 && (
-          <div className={`overflow-x-auto ${list.loading ? "opacity-60" : ""}`}>
+          <div className={`overflow-x-auto ${list.loading ? "opacity-60" : ""}`} tabIndex={0}>
             <table className="min-w-full divide-y divide-slate-200">
               <thead>
                 <tr>

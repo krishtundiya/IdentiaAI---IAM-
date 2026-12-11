@@ -123,6 +123,8 @@ describe("identity management", () => {
     const spy = mockApi({
       "GET /auth/me": () => analyst,
       "GET /employees/8/access": () => [],
+      "GET /employees/8/requests": () => [],
+      "GET /employees/8/tickets": () => [],
       "GET /employees/8": () => ({
         ...emp,
         department_name: "Information Security",

@@ -151,6 +151,8 @@ describe("Effective access", () => {
     mockApi({
       "GET /auth/me": () => analyst,
       "GET /employees/8/access": () => [],
+      "GET /employees/8/requests": () => [],
+      "GET /employees/8/tickets": () => [],
       "GET /employees/8": () => ({
         id: 8, employee_number: "SYN-1008", name: "Maya Kim", email: "maya@identia.local", job_title: "Specialist",
         department_id: 2, manager_id: 2, employment_status: "active", ad_username: "syn_maya",

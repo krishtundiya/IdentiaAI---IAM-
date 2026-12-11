@@ -66,8 +66,12 @@ export interface GroupMembership {
 export interface RequestSummary {
   id: number;
   group_id: number;
+  group_name: string;
+  application_name: string;
+  request_type: string;
   justification: string;
   status: string;
+  current_stage: string | null;
   created_at: string;
 }
 
@@ -84,6 +88,7 @@ export interface HistoryEntry {
   id: number;
   action: string;
   actor_user_id: number | null;
+  actor_name?: string | null;
   created_at: string;
   details: Record<string, unknown>;
 }
