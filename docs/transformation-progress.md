@@ -2,7 +2,7 @@
 
 This document tracks the work to turn IDENTIA AI into a coherent enterprise IAM product demonstration. It is the hand-over point between work sessions: read it before continuing.
 
-Branches: `enterprise-ui-transformation` (Phase 3, built on `phase-14-portfolio-docs`), then `enterprise-phase-4-modules` (Phase 4, built on Phase 3), then `enterprise-phase-5-functional-security` (Phase 5, built on Phase 4), then `enterprise-phase-6-testing-refinement` (Phase 6, built on Phase 5).
+Branches: `enterprise-ui-transformation` (Phase 3, built on `phase-14-portfolio-docs`), then `enterprise-phase-4-modules` (Phase 4, built on Phase 3), then `enterprise-phase-5-functional-security` (Phase 5, built on Phase 4), then `enterprise-phase-6-testing-refinement` (Phase 6, built on Phase 5), then `enterprise-phase-7-documentation` (Phase 7, built on Phase 6).
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -11,8 +11,8 @@ Branches: `enterprise-ui-transformation` (Phase 3, built on `phase-14-portfolio-
 | 3. Core UI | Design tokens, themes, application shell, dashboard, shared components | Done (pushed) |
 | 4. Modules | Move every page to the shared components; page-level fixes | Done (pushed) |
 | 5. Functional and security | Missing workflows, backend gaps, permissions, validation | Done (pushed) |
-| 6. Testing and refinement | Full test pass, page inspection, responsive checks | Done, pending owner review |
-| 7. Documentation | GitHub documents, user guide, technical documentation | Not started |
+| 6. Testing and refinement | Full test pass, page inspection, responsive checks | Done (pushed) |
+| 7. Documentation | GitHub documents, user guide, technical documentation | Done, pending owner review |
 | 8. Final review | End-to-end demonstration and final report | Not started |
 
 ## Phase 1: audit findings (summary)
@@ -182,6 +182,14 @@ Branch `enterprise-phase-6-testing-refinement`.
 - Labels that wrap a `<select>` include the selected option in their accessible name. Not flagged by axe; a candidate for a shared form field component.
 - Sorting on more tables.
 
-## Next: Phase 7 (documentation)
+## Phase 7: documentation
 
-README refresh, user guide, technical documentation, contributing guide, security policy, changelog and refreshed screenshots.
+**Added:** `USER_GUIDE.md` (every workflow by role, with screenshots), `TECHNICAL_DOCUMENTATION.md` (links to the detailed documents instead of repeating them), `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`.
+
+**Updated:** `README.md` (modules, screenshots, counts 470 backend and 77 frontend, documentation index, roadmap, contributing, licence note), `.env.example` (frontend API URL note), `docs/architecture.md`, `docs/development-progress.md`. All 18 screenshots were retaken from the current app.
+
+**Checked against the code while writing:** identity page size (20), knowledge upload fields, risk finding actions, approval stages, session lifetime, directory example queries. Corrections were made where the first draft was wrong.
+
+**Left for the owner:** a `LICENSE` choice, and whether to keep `AGENTS.md` (an AI-agent instruction file that is tracked although `.gitignore` lists it).
+
+## Next: Phase 8 (final review)

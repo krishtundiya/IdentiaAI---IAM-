@@ -39,7 +39,8 @@ This project shows how that work can be structured so that:
 | **Access governance** | Certification campaigns where reviewers retain, revoke or investigate each access. Revocations go through controlled removal. Includes SoD rules, conflict triage and CSV export. |
 | **Security analytics** | 11 documented, deterministic risk rules, such as inactive accounts, orphaned access, impossible travel and off-hours privileged grants. Each finding shows its evidence and a recommended investigation. "Explain with AI" summarises the findings but cannot change the score. |
 | **Audit & reports** | An append-only audit trail, enforced in the ORM and by database triggers, with search, detail view and CSV export. Ten operational reports with filters and CSV export; managers see only their team. |
-| **Administration** | A read-only list of application accounts (System Administrator only). |
+| **Applications** | A read-only catalogue of the fictional applications, with their owners, risk tier, roles and entitlements. |
+| **Administration** | System Administrator only. Lists application accounts, changes a user's role or active state, and resets a password (a one-time temporary password), each with a recorded reason. The last active administrator cannot be removed. |
 
 The server enforces four roles: **System Administrator**, **IAM Analyst**, **Manager** and **Employee**. The UI hides what a role cannot use, and the API refuses it anyway.
 
@@ -86,12 +87,15 @@ The browser never makes an access decision. Routers stay thin and the business r
 
 | | |
 | :---: | :---: |
-| ![Ticket with AI analysis](docs/screenshots/05-ticket-ai-analysis.png) AI ticket analysis (recommendation only) | ![Knowledge assistant](docs/screenshots/06-knowledge-citations.png) SOP answers with citations |
-| ![Mover workflow](docs/screenshots/07-mover-workflow.png) Mover workflow and access difference | ![Access request](docs/screenshots/09-access-request.png) Two-stage privileged approval |
-| ![Certification](docs/screenshots/10-certification-campaign.png) Access certification campaign | ![SoD conflicts](docs/screenshots/11-sod-conflicts.png) SoD conflicts with evidence |
-| ![Risk](docs/screenshots/13-identity-risk.png) Rule-based identity risk | ![Audit log](docs/screenshots/15-audit-log.png) Append-only audit log |
+| ![Identity profile](docs/screenshots/16-identity-profile.png) Identity profile with access, history and risk | ![Ticket workspace](docs/screenshots/17-ticket-workspace.png) Ticket workspace |
+| ![Ticket with AI analysis](docs/screenshots/07-ticket-ai-analysis.png) AI ticket analysis (recommendation only) | ![Knowledge assistant](docs/screenshots/08-knowledge-citations.png) SOP answers with citations |
+| ![Leaver workflow](docs/screenshots/09-leaver-workflow.png) Leaver workflow with a retryable failed step | ![Access request](docs/screenshots/11-access-request.png) Access request and approval |
+| ![Certification](docs/screenshots/12-certification-campaign.png) Access certification campaign | ![SoD conflicts](docs/screenshots/13-sod-conflicts.png) SoD conflicts with evidence |
+| ![Risk analytics](docs/screenshots/14-security-analytics.png) Rule-based security analytics | ![Audit log](docs/screenshots/15-audit-log.png) Append-only audit log |
+| ![Applications](docs/screenshots/18-applications.png) Application catalogue | ![Administration](docs/screenshots/19-administration.png) Account administration |
+| ![Dark theme](docs/screenshots/20-dashboard-dark.png) Dark theme | ![Reports](docs/screenshots/21-reports.png) Reports with CSV export |
 
-All 15 screenshots are in [docs/screenshots/](docs/screenshots/).
+All 18 screenshots are in [docs/screenshots/](docs/screenshots/). They were taken from the running app on synthetic seed data, plus one run of the access lifecycle.
 
 ## Getting started
 
@@ -171,10 +175,10 @@ The Gemini provider is optional and has not been tested against the live service
 
 ```powershell
 cd backend
-python -m pytest              # 452 tests (about 11 minutes)
+python -m pytest              # 470 tests (about 13 minutes)
 python -m ruff check .
 cd ..\frontend
-npm test                      # 51 Vitest tests
+npm test                      # 77 Vitest tests
 npm run typecheck
 npm run build
 ```
@@ -185,7 +189,7 @@ The suites include five end-to-end IAM journeys, plus security tests that call e
 
 - **Simulation:** the directory, application connectors and sign-in telemetry are simulated. Nothing is sent to a real system.
 - **Single process:** login throttling and AI rate limits are kept in memory. They reset on restart and are not shared between workers.
-- **Sessions:** tokens are 30-minute HS256 JWTs kept in `sessionStorage`. There are no refresh tokens, no MFA and no password-change flow.
+- **Sessions:** tokens are 30-minute HS256 JWTs kept in `sessionStorage`. There are no refresh tokens and no MFA. Changing or resetting a password ends older sessions.
 - **Database:** SQLite only. The audit immutability triggers are SQLite-specific.
 - **Search:** knowledge retrieval is keyword-based (BM25), not semantic. The mock provider's answers are extractive.
 - **Rules:** the SoD rules and risk thresholds are illustrative, not a compliance determination.
@@ -198,6 +202,11 @@ The full list is in [docs/test-report.md](docs/test-report.md#remaining-risks-an
 
 | Document | Contents |
 | :--- | :--- |
+| [USER_GUIDE.md](USER_GUIDE.md) | How to use every workflow, by role, with screenshots |
+| [TECHNICAL_DOCUMENTATION.md](TECHNICAL_DOCUMENTATION.md) | Engineering overview that links to the detailed documents |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Setup, checks to run and conventions |
+| [SECURITY.md](SECURITY.md) | Reporting a vulnerability, scope and limitations |
+| [CHANGELOG.md](CHANGELOG.md) | What changed, phase by phase |
 | [docs/architecture.md](docs/architecture.md) | Components, request flow, folder structure, design boundaries |
 | [docs/database-schema.md](docs/database-schema.md) | ER diagram and table reference |
 | [docs/api-documentation.md](docs/api-documentation.md) | Every endpoint, with role and behaviour |
@@ -211,6 +220,18 @@ The full list is in [docs/test-report.md](docs/test-report.md#remaining-risks-an
 | [docs/portfolio-summary.md](docs/portfolio-summary.md) | Implementation summary and project description |
 | [docs/development-progress.md](docs/development-progress.md) | Phase-by-phase log |
 
+## Roadmap
+
+Possible next steps are listed in [docs/roadmap.md](docs/roadmap.md), for example paged identity history, MFA, and a second database engine.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems as described in [SECURITY.md](SECURITY.md).
+
+## Licence and disclaimer
+
+No licence has been chosen yet, so all rights are reserved by the author until one is added. This is an educational simulation: it uses synthetic data only, makes no claim of compliance or certification, and must not be used to manage real access.
+
 ## Status
 
-Phases 0–14 of the development plan are implemented and awaiting the owner's final review. See [docs/development-progress.md](docs/development-progress.md).
+Phases 0–14 of the original plan and transformation phases 1–7 are implemented and awaiting the owner's final review. Transformation phase 8 is the final review. See [docs/development-progress.md](docs/development-progress.md).

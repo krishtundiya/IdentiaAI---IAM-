@@ -104,7 +104,8 @@ How this is enforced:
 
 ```text
 IdentiaAI/
-├── README.md, AGENTS.md, .env.example
+├── README.md, USER_GUIDE.md, TECHNICAL_DOCUMENTATION.md, CONTRIBUTING.md,
+│   SECURITY.md, CHANGELOG.md, AGENTS.md, .env.example
 ├── docs/                         # this documentation, screenshots, fictional sample SOPs
 ├── backend/
 │   ├── requirements.txt, pytest.ini, alembic.ini

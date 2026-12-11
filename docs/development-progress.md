@@ -252,3 +252,10 @@ Tracked in [transformation-progress.md](transformation-progress.md).
 - **Completed:** browser run of the full lifecycle on a clean database; responsive fixes (sidebar from 1024 px, shrinking grid children, contained scroll areas); workflow approval step links to its access request; dashboard activity shows the actor; realistic seed tickets; ADR-054 and ADR-055.
 - **Evidence:** backend 470 passed, ruff clean; frontend vitest 77 passed, `tsc` clean, build OK; axe 0 findings; no horizontal overflow at 390 and 768 px for any role.
 - **Not yet tested:** manual click-through by the owner (please verify).
+
+### Transformation Phase 7 — Documentation
+- **Status:** Testing (documentation complete; pending owner review)
+- **Branch:** `enterprise-phase-7-documentation` (built on `enterprise-phase-6-testing-refinement`)
+- **Completed:** new `USER_GUIDE.md`, `TECHNICAL_DOCUMENTATION.md`, `CONTRIBUTING.md`, `SECURITY.md` and `CHANGELOG.md`; README refreshed (modules, screenshots, test counts, documentation index, roadmap, contributing and licence notes); `.env.example` gained a frontend API URL note; `docs/architecture.md` folder list updated; all 18 screenshots in `docs/screenshots/` retaken from the current app.
+- **Evidence:** screenshots were captured from the running app with no browser errors; facts in the guide (page size, upload fields, finding actions, approval rules, session lifetime) were checked against the code. No application code changed in this phase.
+- **Not done:** `LICENSE` (waiting for the owner to choose one). The user guide has not been read through by anyone other than its author.
