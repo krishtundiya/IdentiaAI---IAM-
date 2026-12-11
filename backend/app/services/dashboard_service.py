@@ -95,14 +95,18 @@ def build_summary(db: Session, user: AppUser) -> dict:
     }
     recent: list[dict] | None = None
     if role_has_permission(user.role, Permission.AUDIT_VIEW):
-        rows = db.scalars(select(AuditLog).order_by(AuditLog.id.desc()).limit(8)).all()
+        rows = db.execute(
+            select(AuditLog, AppUser.full_name)
+            .join(AppUser, AppUser.id == AuditLog.actor_user_id, isouter=True)
+            .order_by(AuditLog.id.desc()).limit(8)).all()
         recent = [
             {
                 "id": r.id, "action": r.action, "target_type": r.target_type,
                 "target_id": r.target_id, "actor_user_id": r.actor_user_id,
+                "actor_name": actor_name,
                 "created_at": r.created_at.replace(tzinfo=r.created_at.tzinfo or UTC),
                 "details": json.loads(r.details_json or "{}"),
             }
-            for r in rows
+            for r, actor_name in rows
         ]
     return {"metrics": metrics, "charts": charts, "recent_activity": recent}

@@ -40,6 +40,10 @@ def test_dashboard_role_restrictions(client, login):
         assert client.get(f"{API}/dashboard/summary", headers=login(role)).status_code == 403
     admin = client.get(f"{API}/dashboard/summary", headers=login("admin")).json()
     assert isinstance(admin["recent_activity"], list) and admin["recent_activity"]
+    # Entries name who acted: the newest is the administrator's own sign-in.
+    newest = admin["recent_activity"][0]
+    assert newest["action"] == "login_success"
+    assert newest["actor_name"] == "Synthetic SysAdmin"
 
 
 def test_pending_approvals_respect_rules(client, login):

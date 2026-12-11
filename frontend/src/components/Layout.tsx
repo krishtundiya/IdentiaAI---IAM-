@@ -270,7 +270,7 @@ export function Layout({ children }: { children: ReactNode }) {
         Skip to main content
       </a>
 
-      <aside aria-label="Sidebar" className={`hidden shrink-0 flex-col bg-nav md:flex ${collapsed ? "w-[4.5rem]" : "w-64"}`}>
+      <aside aria-label="Sidebar" className={`hidden shrink-0 flex-col bg-nav lg:flex ${collapsed ? "w-[4.5rem]" : "w-64"}`}>
         <div className={`flex h-16 items-center border-b border-nav-border ${collapsed ? "justify-center px-2" : "px-5"}`}>
           <Brand compact={collapsed} />
         </div>
@@ -306,7 +306,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 md:px-6">
-          <button type="button" className="btn-ghost md:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation" aria-expanded={mobileOpen}>
+          <button type="button" className="btn-ghost lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation" aria-expanded={mobileOpen}>
             <Menu className="h-5 w-5" aria-hidden />
           </button>
           <Breadcrumbs groups={groups} />

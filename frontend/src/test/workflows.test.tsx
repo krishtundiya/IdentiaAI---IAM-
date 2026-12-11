@@ -62,6 +62,20 @@ describe("JML workflows", () => {
     expect(screen.queryByRole("button", { name: /Retry/ })).not.toBeInTheDocument();
   });
 
+  it("links an approval step to the access request it waits on", async () => {
+    const joiner = {
+      ...detail, workflow_type: "joiner", status: "awaiting_approval",
+      steps: [
+        step(1, "Receive new identity", "completed", { step_type: "receive" }),
+        step(2, "Approval: CloudVault - Administrator", "awaiting_approval", { step_type: "approval", access_request_id: 7 }),
+      ],
+    };
+    mockApi({ "GET /auth/me": () => analyst, "GET /workflows/5": () => joiner });
+    renderApp("/workflows/5", { loggedInAs: analyst });
+    const approval = await screen.findByRole("listitem", { name: "Step 2: Approval: CloudVault - Administrator" });
+    expect(within(approval).getByRole("link", { name: "Access request #7" })).toHaveAttribute("href", "/requests/7");
+  });
+
   it("previews the mover access difference before starting", async () => {
     const spy = mockApi({
       "GET /auth/me": () => analyst,

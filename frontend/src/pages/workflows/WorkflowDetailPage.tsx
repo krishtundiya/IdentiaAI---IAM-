@@ -114,14 +114,18 @@ export function WorkflowDetailPage() {
           {wf.steps.map((s) => (
             <li key={s.id} className="flex items-start gap-3" aria-label={`Step ${s.step_order}: ${s.step_name}`}>
               <StepIcon status={s.status} />
-              <div className="flex-1">
+              <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium text-slate-900">{s.step_order}. {s.step_name}</span>
                   <Badge value={s.status} />
                   {s.attempts > 1 && <span className="text-xs text-slate-500">{s.attempts} attempts</span>}
-                  {s.access_request_id && <span className="text-xs text-slate-500">Access request #{s.access_request_id}</span>}
+                  {s.access_request_id && (
+                    <Link className="text-xs text-sky-700 hover:underline" to={`/requests/${s.access_request_id}`}>
+                      Access request #{s.access_request_id}
+                    </Link>
+                  )}
                 </div>
-                {resultText(s) && <p className="text-sm text-slate-600">{resultText(s)}</p>}
+                {resultText(s) && <p className="break-words text-sm text-slate-600 [overflow-wrap:anywhere]">{resultText(s)}</p>}
                 {s.error_message && <p className="text-sm text-rose-700">{s.error_message}</p>}
               </div>
               {s.can_retry && (

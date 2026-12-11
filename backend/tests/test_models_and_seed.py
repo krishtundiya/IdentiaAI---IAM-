@@ -1,5 +1,5 @@
 import pytest
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -77,3 +77,23 @@ def test_seed_is_repeatable_and_meets_counts(db_session: Session) -> None:
 
     reset_database(db_session)
     assert db_session.query(Employee).count() == 0
+
+
+def test_seeded_tickets_read_like_a_real_queue(db):
+    """Transformation Phase 6: varied wording, spread-out dates, numbers follow dates."""
+    from app.models import Ticket
+
+    seeded = db.scalars(select(Ticket).where(Ticket.ticket_number.like("INC-SYN-11%"))
+                        .order_by(Ticket.ticket_number)).all()
+    assert len(seeded) == 18
+    assert len({t.short_description for t in seeded}) == 18
+    opened = [t.created_at for t in seeded]
+    assert opened == sorted(opened)
+    assert len({d.date() for d in opened}) >= 10
+    for t in seeded:
+        if t.status in ("resolved", "closed"):
+            assert t.resolved_at and t.resolved_at >= t.created_at
+        if t.status == "closed":
+            assert t.closed_at
+        if t.status == "open":
+            assert t.resolved_at is None

@@ -8,6 +8,18 @@
  * Every text/background pairing the app uses meets WCAG AA (4.5:1) in both themes.
  */
 @layer base {
+  /* Grid items may shrink below their content width, so wide tables scroll inside their
+     card instead of pushing the page sideways on small screens. Utilities still override. */
+  .grid > * {
+    min-width: 0;
+  }
+
+  /* Screen-reader-only labels inside a scrolling table are absolutely positioned. Without a
+     positioned scroll container they escape it and widen the page on small screens. */
+  .overflow-x-auto {
+    position: relative;
+  }
+
   :root {
     color-scheme: light;
     --canvas: 246 247 249;

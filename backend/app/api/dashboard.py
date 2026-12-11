@@ -43,6 +43,7 @@ class Activity(BaseModel):
     target_type: str
     target_id: str
     actor_user_id: int | None
+    actor_name: str | None = None
     created_at: datetime
     details: dict
 

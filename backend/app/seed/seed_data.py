@@ -427,34 +427,109 @@ def seed_database(db: Session) -> dict[str, int]:
         "Access Removal", "Application Access", "Provisioning Failure", "Access Modification",
     ]
     ticket_statuses = ["open", "in_progress", "resolved", "closed", "open", "escalated"]
+    # Three wordings per category, so the queue reads like real requests rather than copies.
     ticket_texts = {
-        "Account Creation": ("New hire account needed",
-                             "New hire {num} starts on 2027-01-04 in {dept}. Please create an "
-                             "account; manager is {mgr}."),
-        "Password Reset": ("Password expired",
-                           "User {num} ({user}) forgot password after it expired. Identity "
-                           "verified by phone."),
-        "Account Unlock": ("Locked out after password change",
-                           "{user} is locked out after changing password and cannot work. "
-                           "Please unlock urgently."),
-        "Group Modification": ("Add user to reporting group",
-                               "Please add {num} to group DataPulse BI - Standard User because "
-                               "they need quarterly reports."),
-        "Access Removal": ("Remove access for mover",
-                           "Remove LedgerFlow access for {num}; they moved out of Finance."),
-        "Application Access": ("Need CloudVault access",
-                               "{num} needs access to CloudVault for a migration project."),
-        "Provisioning Failure": ("PulseHR provisioning failed",
-                                 "Provisioning to PulseHR failed for {num} with error "
-                                 "'ENT-409 entitlement already assigned'."),
-        "Access Modification": ("Change access after promotion",
-                                "Modify access for {user}: promoted to team lead, needs "
-                                "ServiceBridge approver role instead of standard user."),
+        "Account Creation": [
+            ("New hire account needed",
+             "New hire {num} starts on 2027-01-04 in {dept}. Please create an account; manager "
+             "is {mgr}."),
+            ("Contractor needs a login before Monday",
+             "Contractor {num} joins {dept} next week. Please create a directory account with "
+             "standard access; sponsor is {mgr}."),
+            ("Account for returning employee",
+             "{num} is returning from a career break to {dept}. Their old account was removed; "
+             "please create a new one. Manager: {mgr}."),
+        ],
+        "Password Reset": [
+            ("Password expired",
+             "User {num} ({user}) forgot password after it expired. Identity verified by phone."),
+            ("Cannot sign in after holiday",
+             "{user} was away for three weeks and the password has expired. Caller verified "
+             "with employee number {num}."),
+            ("Password reset for VPN",
+             "{user} cannot connect to VPN; the directory password no longer works. Identity "
+             "verified through the manager."),
+        ],
+        "Account Unlock": [
+            ("Locked out after password change",
+             "{user} is locked out after changing password and cannot work. Please unlock "
+             "urgently."),
+            ("Account locked on shared workstation",
+             "{user} ({num}) is locked out; an old session on a shared workstation kept retrying "
+             "the previous password."),
+            ("Locked out on phone and laptop",
+             "Mobile mail with a saved password locked {user}'s account. Please unlock; the "
+             "phone has been updated."),
+        ],
+        "Group Modification": [
+            ("Add user to reporting group",
+             "Please add {num} to group DataPulse BI - Standard User because they need "
+             "quarterly reports."),
+            ("Remove from old project group",
+             "{user} finished the migration project; please remove them from the CodeForge "
+             "project group."),
+            ("Shared mailbox group for new team member",
+             "Please add {num} to the {dept} shared mailbox group so they can follow team "
+             "requests."),
+        ],
+        "Access Removal": [
+            ("Remove access for mover",
+             "Remove LedgerFlow access for {num}; they moved out of Finance."),
+            ("Revoke admin access after project",
+             "{user} no longer needs administrator rights on CloudVault now the project has "
+             "ended. Please remove."),
+            ("Remove HR system access",
+             "{num} changed role and should no longer see PulseHR employee records."),
+        ],
+        "Application Access": [
+            ("Need CloudVault access",
+             "{num} needs access to CloudVault for a migration project."),
+            ("Request access to CareChart Sim",
+             "{user} joins the clinical audit team and needs read access to CareChart Sim. "
+             "Manager {mgr} approves."),
+            ("ServiceBridge access for new analyst",
+             "{num} needs to raise and track requests in ServiceBridge from next week."),
+        ],
+        "Provisioning Failure": [
+            ("PulseHR provisioning failed",
+             "Provisioning to PulseHR failed for {num} with error 'ENT-409 entitlement already "
+             "assigned'."),
+            ("Access approved but not working",
+             "{user}'s request for DataPulse BI was approved yesterday but the access has not "
+             "arrived. Provisioning may have failed."),
+            ("Sync error after department change",
+             "Directory sync error for {num} after moving to {dept}; groups were not updated."),
+        ],
+        "Access Modification": [
+            ("Change access after promotion",
+             "Modify access for {user}: promoted to team lead, needs ServiceBridge approver role "
+             "instead of standard user."),
+            ("Read-only access is enough now",
+             "{num} moved to a reporting role; please change LedgerFlow access from editor to "
+             "read-only."),
+            ("Temporary access extension",
+             "{user} needs CodeForge access for two more weeks to finish a release. Manager "
+             "{mgr} agrees."),
+        ],
     }
+    # Ticket dates use their own generator so the shared sequence (and everything seeded
+    # after this point) stays exactly as before.
+    date_rng = random.Random(SEED_RNG_VALUE + 1)
+    # Oldest first, so higher ticket numbers were opened later, as in a real queue.
+    opened_times = sorted(
+        now - timedelta(days=date_rng.randint(1, 35), hours=date_rng.randint(0, 9),
+                        minutes=date_rng.randint(0, 59))
+        for _ in range(18))
     for n in range(18):
         cat = ticket_categories[n % len(ticket_categories)]
         emp = employees[20 + n]
-        short, text = ticket_texts[cat]
+        short, text = ticket_texts[cat][(n // len(ticket_categories)) % 3]
+        status_ = ticket_statuses[n % len(ticket_statuses)]
+        # Spread over the last five weeks; finished tickets were updated after they opened.
+        opened = opened_times[n]
+        updated = opened + timedelta(hours=date_rng.randint(2, 72))
+        if updated > now:
+            updated = now
         db.add(
             Ticket(
                 ticket_number=f"INC-SYN-{1100 + n}",
@@ -465,8 +540,12 @@ def seed_database(db: Session) -> dict[str, int]:
                                         dept=departments[n % len(departments)].name,
                                         mgr=dept_heads[n % len(dept_heads)].name),
                 priority=rng.choice(["low", "medium", "high"]),
-                status=ticket_statuses[n % len(ticket_statuses)],
+                status=status_,
                 reported_by_user_id=users[1].id,
+                created_at=opened,
+                updated_at=updated if status_ != "open" else None,
+                resolved_at=updated if status_ in ("resolved", "closed") else None,
+                closed_at=updated if status_ == "closed" else None,
             )
         )
     # Risk signals are seeded in section 14; analytics findings come from the rules.

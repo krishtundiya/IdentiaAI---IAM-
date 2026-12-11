@@ -21,6 +21,7 @@ const LEVELS = ["critical", "high", "medium", "low"];
 function IdentityTable({ rows }: { rows: IdentityRisk[] }) {
   if (!rows.length) return <EmptyState message="No identities match." />;
   return (
+    <div className="overflow-x-auto" tabIndex={0}>
     <table className="min-w-full divide-y divide-slate-200">
       <thead>
         <tr>
@@ -52,6 +53,7 @@ function IdentityTable({ rows }: { rows: IdentityRisk[] }) {
         ))}
       </tbody>
     </table>
+    </div>
   );
 }
 
@@ -187,6 +189,7 @@ function Rules() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-700">{data.scoring}</p>
+      <div className="overflow-x-auto" tabIndex={0}>
       <table className="min-w-full divide-y divide-slate-200">
         <thead>
           <tr>
@@ -215,6 +218,7 @@ function Rules() {
           ))}
         </tbody>
       </table>
+      </div>
       <details className="text-xs text-slate-600">
         <summary className="cursor-pointer">Thresholds</summary>
         <ul className="mt-2 font-mono">

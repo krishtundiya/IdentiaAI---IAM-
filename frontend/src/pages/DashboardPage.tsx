@@ -225,8 +225,10 @@ function StaffDashboard() {
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span>
                   <Badge value={a.action} />{" "}
+                  <span className="text-slate-700">{a.actor_name ?? "System"}</span>
                   <span className="text-slate-600">
-                    {a.target_type} #{a.target_id}
+                    {" "}
+                    · {humanize(a.target_type)} #{a.target_id}
                   </span>
                 </span>
                 <time dateTime={a.created_at} className="text-xs text-slate-600">
