@@ -200,7 +200,9 @@ Branch `enterprise-phase-6-testing-refinement`.
 
 **Repository checks:** no tracked `.env`, database, log or upload files; a pattern scan of tracked text files found no keys or tokens; no commit message or author mentions an AI tool.
 
-**Open items for the owner:**
+**Decisions taken under the owner's delegation ("do whatever is best for the project"):** MIT `LICENSE` added in the owner's name (easy to change); `AGENTS.md` removed from version control and kept on disk, since `.gitignore` already lists it; the browser script stays out of the repository to avoid a new dependency; the development database was not reseeded, to protect local data. Phases 7 and 8 were pushed and `main` was fast-forwarded.
+
+**Original open items (now resolved as above):**
 1. Approve pushing `enterprise-phase-7-documentation` and `enterprise-phase-8-final-review`.
 2. Decide whether `main` should be fast-forwarded to the final branch.
 3. Choose a `LICENSE` (none added).

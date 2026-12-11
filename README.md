@@ -230,7 +230,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems as described in
 
 ## Licence and disclaimer
 
-No licence has been chosen yet, so all rights are reserved by the author until one is added. This is an educational simulation: it uses synthetic data only, makes no claim of compliance or certification, and must not be used to manage real access.
+Released under the [MIT Licence](LICENSE). This is an educational simulation: it uses synthetic data only, makes no claim of compliance or certification, and must not be used to manage real access.
 
 ## Status
 

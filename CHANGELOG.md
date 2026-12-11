@@ -2,6 +2,10 @@
 
 All notable changes to IDENTIA AI are listed here, newest first. The project has two stages: the original build (phases 1–14) and the enterprise transformation (transformation phases 1–8). Test counts are those recorded in `docs/test-report.md` and `docs/transformation-progress.md`.
 
+## Transformation phase 8 — Final review
+
+- End-to-end browser run repeated on a reseeded database; MIT licence added; `AGENTS.md` no longer tracked.
+
 ## Transformation phase 7 — Documentation
 
 - Added `USER_GUIDE.md` (every workflow, by role), `TECHNICAL_DOCUMENTATION.md`, `CONTRIBUTING.md`, `SECURITY.md` and this changelog.
