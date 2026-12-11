@@ -72,3 +72,12 @@ Hiding navigation is a convenience only: the API enforces every permission.
 ## Adoption status
 
 The tokens, theme, shell, dashboard and shared components are in place (transformation Phase 3). In Phase 4 every page moved to the shared `Tabs` and date formatters, and the identity, ticket, access request and campaign screens adopted the detail layout: a header section, a main column and a labelled side panel (`<aside aria-label=...>`). `SortableHeader` is so far used only on the identity access table.
+
+## Responsive behaviour
+
+- **Breakpoints:** the full sidebar is shown from `lg` (1024 px). Below that, the header shows a menu button that opens the navigation drawer (ADR-054).
+- **Grids:** grid items can shrink below their content width, so put wide content (tables, code) in an `overflow-x-auto` container inside the card. Do not give grid children a fixed minimum width.
+- **Tables:** wrap every table in `<div className="overflow-x-auto" tabIndex={0}>` so it scrolls inside its card and can be reached with the keyboard.
+- **Long values:** distinguished names, IDs and paths should use `[overflow-wrap:anywhere]` so they wrap instead of widening the page.
+- **Checked:** every page, for every role, at 390 px and 768 px, with no sideways overflow (transformation Phase 6).
+

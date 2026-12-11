@@ -2,7 +2,7 @@
 
 This document tracks the work to turn IDENTIA AI into a coherent enterprise IAM product demonstration. It is the hand-over point between work sessions: read it before continuing.
 
-Branches: `enterprise-ui-transformation` (Phase 3, built on `phase-14-portfolio-docs`), then `enterprise-phase-4-modules` (Phase 4, built on Phase 3), then `enterprise-phase-5-functional-security` (Phase 5, built on Phase 4).
+Branches: `enterprise-ui-transformation` (Phase 3, built on `phase-14-portfolio-docs`), then `enterprise-phase-4-modules` (Phase 4, built on Phase 3), then `enterprise-phase-5-functional-security` (Phase 5, built on Phase 4), then `enterprise-phase-6-testing-refinement` (Phase 6, built on Phase 5).
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -10,8 +10,8 @@ Branches: `enterprise-ui-transformation` (Phase 3, built on `phase-14-portfolio-
 | 2. Design direction | Design system, layout and page-by-page plan; owner approval | Done (approved) |
 | 3. Core UI | Design tokens, themes, application shell, dashboard, shared components | Done (pushed) |
 | 4. Modules | Move every page to the shared components; page-level fixes | Done (pushed) |
-| 5. Functional and security | Missing workflows, backend gaps, permissions, validation | Done, pending owner review |
-| 6. Testing and refinement | Full test pass, page inspection, responsive checks | Not started |
+| 5. Functional and security | Missing workflows, backend gaps, permissions, validation | Done (pushed) |
+| 6. Testing and refinement | Full test pass, page inspection, responsive checks | Done, pending owner review |
 | 7. Documentation | GitHub documents, user guide, technical documentation | Not started |
 | 8. Final review | End-to-end demonstration and final report | Not started |
 
@@ -154,6 +154,34 @@ Branch `enterprise-phase-5-functional-security`.
 - Seed data realism (identical ticket creation dates, repeated summaries) for demo readiness.
 - Sorting on more tables.
 
-## Next: Phase 6 (testing and refinement)
+## Phase 6: testing and refinement
 
-Full test pass, page-by-page inspection, responsive checks, and the items left above.
+Branch `enterprise-phase-6-testing-refinement`.
+
+**The identity lifecycle in a real browser.** The required journey was run through the actual UI against a freshly seeded scratch database (not the dev database): a joiner is created by an IAM analyst; the identity gets birthright access; a privileged group becomes an access request; the analyst is not offered Approve on a request they raised; the line manager approves; a different person (the administrator) gives the IAM approval; the workflow completes and provisions in simulation; the audit trail holds `access_request_created`, `access_request_approved`, `access_provisioned` and `access_request_fulfilled`; a certification campaign on the application is created; the manager revokes the access in review; IAM runs the removal; the membership shows as removed and the identity's history lists every step. No browser errors. The run found one usability defect, fixed below.
+
+**Responsive check.** Every page, for all four roles, at 390 px and 768 px, plus the identity, request, ticket, campaign and workflow detail pages. First run: 54 page-and-width combinations overflowed sideways. Causes and fixes:
+- At 768 px the full sidebar left too little room; the header ran off the edge on every page. The sidebar now starts at 1024 px and the drawer covers smaller screens (ADR-054).
+- Wide tables inside grid cards pushed phone dashboards sideways. Grid items can now shrink.
+- Hidden screen-reader labels in table headers escaped their scroll area and widened the page. Scroll areas are now positioned.
+- The risk analytics tables had no scroll area; workflow step text with long directory paths did not wrap.
+- Final run: no overflow on any page, role or width.
+
+**Fixes found by use**
+- Workflow approval steps showed "Access request #7" as plain text, a dead end for the person who needs to approve it. It now links to the request.
+- Dashboard "Recent audit activity" showed `app_user #1`; it now names who acted.
+
+**Seed data realism.** Tickets now have three wordings per category (18 distinct summaries, was 8), creation dates spread over five weeks with numbers following dates, and resolved and closed tickets carry resolved and closed times. A dedicated random generator keeps every other seeded value unchanged. The dev database is not reseeded automatically; reseeding wipes local data (`python -m app.seed.seed_data --reset --yes`).
+
+**Decision:** ADR-055 (small reference lists stay unpaged).
+
+**Evidence:** see the end-of-phase report for the final test counts. axe: 0 findings on all pages for all roles in light and dark, and on the new dialogs.
+
+**Left for later phases**
+- The browser lifecycle script is not in the repository; it needs a browser-automation dependency. A candidate for the CI item in the roadmap.
+- Labels that wrap a `<select>` include the selected option in their accessible name. Not flagged by axe; a candidate for a shared form field component.
+- Sorting on more tables.
+
+## Next: Phase 7 (documentation)
+
+README refresh, user guide, technical documentation, contributing guide, security policy, changelog and refreshed screenshots.

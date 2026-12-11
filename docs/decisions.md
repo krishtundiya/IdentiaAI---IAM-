@@ -214,3 +214,12 @@ This document records key technical decisions and explains *why* they were made 
 ## ADR-053: Roles stay defined in code; the applications catalogue is read-only
 - **Decision:** Administrators can assign one of the four existing roles to an account, but cannot create roles or edit what a role allows. The applications catalogue lists applications, groups, entitlements and holders, but has no create or edit actions.
 - **Why:** The permission table in `app/core/permissions.py` is the single source of truth, and every backend check reads it. Editable roles would need a policy model, review of every check and a migration path. Applications, groups and entitlements are part of the simulated target systems and their seed data; changes to them would also change SoD rules, certifications and risk scores. Both stay out of scope until a phase that designs them properly.
+
+## ADR-054: The full sidebar starts at 1024 px
+- **Decision:** The fixed sidebar is shown from the `lg` breakpoint (1024 px). Below that, the menu button opens the navigation drawer. Grid items may shrink below their content width (`.grid > * { min-width: 0 }`), and table scroll areas are positioning contexts (`.overflow-x-auto { position: relative }`).
+- **Why:** At 768 px the 256 px sidebar left too little room. The header's search, notifications and account menu ran off the right edge on every page, and tables were squeezed. Wide tables inside grid cards also pushed phone pages sideways, because grid items do not shrink by default. Screen-reader-only table labels escaped their scroll area for the same kind of reason. A browser check of every page, for every role, at 390 px and 768 px now finds no sideways overflow.
+
+## ADR-055: Small reference lists stay unpaged
+- **Decision:** The 26 list endpoints that return plain arrays stay as they are. They are bounded reference data (departments, OUs, roles, groups, rules, connectors), lists scoped to one identity, ticket or campaign, or analytics over the identity population.
+- **Why:** The largest real case is a campaign covering all active access (about 400 items), which the page already filters. Paging these would change most list pages and their tests for no visible gain at this scale, and the brief asks not to rebuild working features. Identity history is the one list that grows without limit; it is the first candidate if paging is added later (roadmap).
+

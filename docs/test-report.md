@@ -106,3 +106,19 @@ python -m ruff check .
 cd ../frontend
 npx vitest run; npx tsc --noEmit -p .; npm run build
 ```
+
+## Transformation Phase 6 re-run
+
+Run after the responsive, seed and workflow-link changes. These figures replace the earlier counts above for the current code.
+
+| Check | Result |
+| :--- | :--- |
+| Backend `pytest` (full suite) | 470 passed in 12m38s |
+| Backend `ruff` | clean |
+| Frontend `vitest` | 77 passed (12 files) |
+| Frontend `tsc`, `npm run build` | clean, build OK |
+| axe-core, all roles, light and dark, plus dialogs | 0 findings |
+| Overflow check at 390 and 768 px, all roles and pages | none found |
+| Scripted browser lifecycle (joiner, request, approvals, workflow, certification, revocation) | passed, no browser errors |
+
+The browser and axe scripts are not part of the repository.

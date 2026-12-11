@@ -245,3 +245,10 @@ Tracked in [transformation-progress.md](transformation-progress.md).
 - **Evidence:** backend 13 new tests; frontend vitest 76 passed, `tsc` clean, build OK; axe 0 findings on all pages and the new dialogs; `alembic check` clean.
 - **Not yet tested:** manual click-through by the owner (please verify).
 
+
+### Transformation Phase 6 — Testing and refinement
+- **Status:** Testing (implemented; pending owner verification)
+- **Branch:** `enterprise-phase-6-testing-refinement` (built on `enterprise-phase-5-functional-security`)
+- **Completed:** browser run of the full lifecycle on a clean database; responsive fixes (sidebar from 1024 px, shrinking grid children, contained scroll areas); workflow approval step links to its access request; dashboard activity shows the actor; realistic seed tickets; ADR-054 and ADR-055.
+- **Evidence:** backend 470 passed, ruff clean; frontend vitest 77 passed, `tsc` clean, build OK; axe 0 findings; no horizontal overflow at 390 and 768 px for any role.
+- **Not yet tested:** manual click-through by the owner (please verify).
