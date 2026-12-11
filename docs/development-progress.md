@@ -259,3 +259,8 @@ Tracked in [transformation-progress.md](transformation-progress.md).
 - **Completed:** new `USER_GUIDE.md`, `TECHNICAL_DOCUMENTATION.md`, `CONTRIBUTING.md`, `SECURITY.md` and `CHANGELOG.md`; README refreshed (modules, screenshots, test counts, documentation index, roadmap, contributing and licence notes); `.env.example` gained a frontend API URL note; `docs/architecture.md` folder list updated; all 18 screenshots in `docs/screenshots/` retaken from the current app.
 - **Evidence:** screenshots were captured from the running app with no browser errors; facts in the guide (page size, upload fields, finding actions, approval rules, session lifetime) were checked against the code. No application code changed in this phase.
 - **Not done:** `LICENSE` (waiting for the owner to choose one). The user guide has not been read through by anyone other than its author.
+
+### Transformation Phase 8 — Final review
+- **Status:** Testing (review complete; pending owner review)
+- **Branch:** `enterprise-phase-8-final-review` (built on `enterprise-phase-7-documentation`)
+- **Evidence:** a second browser run of the full lifecycle on a reseeded database passed with no errors; `ruff` and `alembic check` clean; no application code changed since the Phase 6 suite run (470 backend, 77 frontend passed). Details and open decisions are in [transformation-progress.md](transformation-progress.md).

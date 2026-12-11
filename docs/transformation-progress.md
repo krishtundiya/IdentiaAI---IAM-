@@ -2,7 +2,7 @@
 
 This document tracks the work to turn IDENTIA AI into a coherent enterprise IAM product demonstration. It is the hand-over point between work sessions: read it before continuing.
 
-Branches: `enterprise-ui-transformation` (Phase 3, built on `phase-14-portfolio-docs`), then `enterprise-phase-4-modules` (Phase 4, built on Phase 3), then `enterprise-phase-5-functional-security` (Phase 5, built on Phase 4), then `enterprise-phase-6-testing-refinement` (Phase 6, built on Phase 5), then `enterprise-phase-7-documentation` (Phase 7, built on Phase 6).
+Branches: `enterprise-ui-transformation` (Phase 3, built on `phase-14-portfolio-docs`), then `enterprise-phase-4-modules` (Phase 4, built on Phase 3), then `enterprise-phase-5-functional-security` (Phase 5, built on Phase 4), then `enterprise-phase-6-testing-refinement` (Phase 6, built on Phase 5), then `enterprise-phase-7-documentation` (Phase 7, built on Phase 6), then `enterprise-phase-8-final-review` (Phase 8, built on Phase 7).
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -13,7 +13,7 @@ Branches: `enterprise-ui-transformation` (Phase 3, built on `phase-14-portfolio-
 | 5. Functional and security | Missing workflows, backend gaps, permissions, validation | Done (pushed) |
 | 6. Testing and refinement | Full test pass, page inspection, responsive checks | Done (pushed) |
 | 7. Documentation | GitHub documents, user guide, technical documentation | Done, pending owner review |
-| 8. Final review | End-to-end demonstration and final report | Not started |
+| 8. Final review | End-to-end demonstration and final report | Done, pending owner review |
 
 ## Phase 1: audit findings (summary)
 
@@ -192,4 +192,20 @@ Branch `enterprise-phase-6-testing-refinement`.
 
 **Left for the owner:** a `LICENSE` choice, and whether to keep `AGENTS.md` (an AI-agent instruction file that is tracked although `.gitignore` lists it).
 
-## Next: Phase 8 (final review)
+## Phase 8: final review
+
+**End-to-end run (browser, freshly reseeded scratch database):** a joiner workflow created an identity and an access request for CloudVault administrator; an analyst had no Approve button; the manager and then an IAM approver approved; the workflow completed and the identity held the group; the audit log showed created, approved, provisioned and fulfilled entries. A certification campaign was created, the manager revoked the access, IAM ran the removal ("1 fulfilled"), and the membership showed as removed. No browser errors.
+
+**Checks:** backend `ruff` clean and `alembic check` clean on the final branch. The Phase 7 branch changes no application code (`git diff` of `backend/` and `frontend/` against Phase 6 is empty), so the Phase 6 results stand: backend 470 passed, frontend 77 passed, `tsc` and build clean, axe 0 findings, no overflow at 390 and 768 px.
+
+**Repository checks:** no tracked `.env`, database, log or upload files; a pattern scan of tracked text files found no keys or tokens; no commit message or author mentions an AI tool.
+
+**Open items for the owner:**
+1. Approve pushing `enterprise-phase-7-documentation` and `enterprise-phase-8-final-review`.
+2. Decide whether `main` should be fast-forwarded to the final branch.
+3. Choose a `LICENSE` (none added).
+4. Decide whether to keep `AGENTS.md` tracked.
+5. Decide whether to add the browser lifecycle script to the repository (it would need a Playwright dev dependency).
+6. The development database `backend/identia_ai.db` was not reseeded, so it still has the older ticket data. Reseeding wipes local data.
+
+**Repository suggestions:** name `IdentiaAI` is fine; a one-line description such as "IAM simulation: identity lifecycle, access requests, certifications, SoD and AI-assisted ticket triage (synthetic data)"; topics `iam`, `identity-governance`, `fastapi`, `react`, `typescript`; squash nothing, since the phase-by-phase history documents the work.
