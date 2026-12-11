@@ -2,39 +2,79 @@
 
 IDENTIA AI uses **SQLite** for local development via **SQLAlchemy ORM**, keeping models portable enough for PostgreSQL later. All data is **synthetic**.
 
-## 1. Entity Relationship Overview
+## 1. Entity relationship diagram
+
+Generated from the SQLAlchemy models' foreign keys (33 tables). `audit_logs` deliberately has no foreign key to the affected identity or related record, so that the history outlives those rows.
 
 ```mermaid
 erDiagram
-    employees ||--o| app_users : "login account (employee_id)"
-    app_users ||--o{ approvals : "decides"
-    app_users ||--o{ access_review_items : "reviews"
-    app_users ||--o{ workflows : "initiates"
-
-    departments ||--o{ employees : "contains"
-    organizational_units ||--o{ employees : "contains (ou_id)"
+    access_groups ||--o{ access_requests : "group_id"
+    access_groups ||--o{ access_review_items : "group_id"
+    access_groups ||--o{ employee_groups : "group_id"
+    access_groups ||--o{ group_entitlements : "group_id"
+    access_groups ||--o{ role_groups : "group_id"
+    access_groups ||--o{ workflow_steps : "group_id"
+    access_requests ||--o{ access_review_items : "access_request_id"
+    access_requests ||--o{ approvals : "request_id"
+    access_requests ||--o{ workflow_steps : "access_request_id"
+    access_review_campaigns ||--o{ access_review_items : "campaign_id"
+    applications ||--o{ access_groups : "application_id"
+    departments ||--o{ department_roles : "department_id"
+    departments ||--o{ employees : "department_id"
+    employee_groups ||--o{ access_review_items : "employee_group_id"
+    employees ||--o{ access_requests : "employee_id"
+    employees ||--o{ access_review_items : "employee_id"
+    employees ||--o| app_users : "employee_id (one login per identity)"
+    employees ||--o{ employee_groups : "employee_id"
+    employees ||--o{ employee_roles : "employee_id"
+    employees ||--o{ employees : "manager_id"
+    employees ||--o{ risk_events : "employee_id"
+    employees ||--o{ risk_findings : "employee_id"
+    employees ||--o{ sign_in_events : "employee_id"
+    employees ||--o{ sod_conflicts : "employee_id"
+    employees ||--o{ tickets : "employee_id"
+    employees ||--o{ workflows : "employee_id"
+    entitlements ||--o{ group_entitlements : "entitlement_id"
+    entitlements ||--o{ sod_rules : "entitlement_a_id"
+    entitlements ||--o{ sod_rules : "entitlement_b_id"
+    knowledge_documents ||--o{ knowledge_chunks : "document_id"
+    organizational_units ||--o{ employees : "ou_id"
     organizational_units ||--o{ organizational_units : "parent_id"
-    employees ||--o{ employees : "manages (manager_id)"
-    employees ||--o{ employee_groups : "assigned"
-    employees ||--o{ access_requests : "subject of"
-    employees ||--o{ tickets : "subject of"
-    employees ||--o{ workflows : "target of"
-
-    applications ||--o{ access_groups : "owns"
-    access_groups ||--o{ employee_groups : "has members"
-    access_groups ||--o{ group_entitlements : "grants"
-    access_groups ||--o{ access_requests : "requested"
-
-    entitlements ||--o{ group_entitlements : "mapped to"
-    entitlements ||--o{ sod_rules : "conflicts (A or B)"
-
-    access_requests ||--o{ approvals : "requires"
-    tickets ||--o{ ticket_ai_results : "analyzed by"
-    workflows ||--o{ workflow_steps : "executes"
-
-    access_review_campaigns ||--o{ access_review_items : "contains"
-    employee_groups ||--o{ access_review_items : "reviewed in"
+    roles ||--o{ department_roles : "role_id"
+    roles ||--o{ employee_roles : "role_id"
+    roles ||--o{ role_groups : "role_id"
+    sod_rules ||--o{ sod_conflicts : "rule_id"
+    ticket_ai_results ||--o{ ticket_ai_feedback : "ai_result_id"
+    tickets ||--o{ ticket_ai_results : "ticket_id"
+    tickets ||--o{ ticket_comments : "ticket_id"
+    tickets ||--o{ ticket_events : "ticket_id"
+    workflows ||--o{ workflow_steps : "workflow_id"
+    app_users ||--o{ approvals : "approver_user_id"
+    app_users ||--o{ access_review_items : "reviewer_user_id"
 ```
+
+### Who-did-what links to `app_users`
+
+Many tables record which application account acted. They are left out of the diagram for readability:
+
+| Table | Columns referencing `app_users.id` |
+| :--- | :--- |
+| `access_requests` | `requested_by` |
+| `access_review_campaigns` | `created_by_user_id`, `fallback_reviewer_user_id` |
+| `access_review_items` | `decided_by_user_id`, `reviewer_user_id` |
+| `approvals` | `approver_user_id` |
+| `audit_logs` | `actor_user_id` |
+| `employee_roles` | `assigned_by_user_id` |
+| `knowledge_documents` | `uploaded_by_user_id` |
+| `risk_findings` | `updated_by_user_id` |
+| `sod_conflicts` | `updated_by_user_id` |
+| `sod_rules` | `created_by_user_id` |
+| `ticket_ai_feedback` | `analyst_user_id` |
+| `ticket_ai_results` | `requested_by_user_id` |
+| `ticket_comments` | `author_user_id` |
+| `ticket_events` | `actor_user_id` |
+| `tickets` | `assigned_to_user_id`, `reported_by_user_id` |
+| `workflows` | `initiated_by` |
 
 ## 2. Core Tables
 
@@ -77,3 +117,7 @@ erDiagram
 ## 3. Key Design Notes
 - **`app_users` vs `employees`:** `app_users` are the accounts that log into the IDENTIA AI platform (with roles like `IAM Analyst` or `Manager`). `employees` are the simulated workforce identities managed *by* the platform. Separating them mirrors real-world IAM tools (e.g., SailPoint/ServiceNow operators vs. HR workforce records).
 - **Single Source of Truth:** Modules share `employees`, `applications`, `access_groups`, `access_requests`, and `audit_logs` rather than duplicating data.
+- **Timestamps:** all are stored in UTC. The `UTCDateTime` column type (`app/core/database.py`) returns them timezone-aware, so the API always sends an explicit offset.
+- **Migrations:** the schema is created only through Alembic (`python -m alembic upgrade head`). Every migration can be downgraded, and `alembic check` confirms the models and migrations agree.
+- **Append-only audit:** on SQLite, the triggers `audit_logs_no_update` and `audit_logs_no_delete` reject changes to audit rows.
+

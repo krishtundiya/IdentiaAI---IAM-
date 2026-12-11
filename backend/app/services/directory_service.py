@@ -31,7 +31,9 @@ from app.services.audit_service import record_audit
 
 # Identity states whose directory account may be enabled by an ordinary action.
 ENABLEABLE_STATUSES = ("active", "on_leave")
-MEMBERSHIP_ACTIONS = ("group_member_added", "group_member_removed")
+# Directory edits plus grants/removals applied by access requests, workflows and reviews.
+MEMBERSHIP_ACTIONS = ("group_member_added", "group_member_removed",
+                      "access_provisioned", "access_revoked")
 
 
 def _now() -> datetime:

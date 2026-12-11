@@ -105,6 +105,27 @@ describe("directory simulator", () => {
     expect(await screen.findByText("Simulated password reset recorded.")).toBeInTheDocument();
   });
 
+  it("shows where automated membership changes came from", async () => {
+    mockApi({
+      ...base,
+      "GET /directory/users/12/group-history": () => [
+        { id: 3, action: "access_revoked", actor_user_id: 2, created_at: "2026-12-11T10:00:00Z",
+          details: { group_name: "CodeForge - Standard User", source: "mover_workflow", reference: "workflow:6:step:7" } },
+        { id: 2, action: "access_provisioned", actor_user_id: 2, created_at: "2026-12-11T09:00:00Z",
+          details: { group_name: "LedgerFlow - Standard User", source: "access_request", reference: "access_request:9" } },
+        { id: 1, action: "group_member_added", actor_user_id: 2, created_at: "2026-12-10T09:00:00Z",
+          details: { group_name: "DataPulse BI - Standard User", reason: "Team onboarding" } },
+      ],
+      "GET /directory/users/12": () => detail,
+      "GET /employees/12/access": () => [],
+      "GET /directory/groups": () => [],
+    });
+    renderApp("/directory/users/12", { loggedInAs: analyst });
+    expect(await screen.findByText("via mover workflow #6")).toBeInTheDocument();
+    expect(screen.getByText("via access request #9")).toBeInTheDocument();
+    expect(screen.getByText("Team onboarding")).toBeInTheDocument();
+  });
+
   it("is not available to employees", async () => {
     mockApi({ "GET /auth/me": () => employeeUser });
     renderApp("/directory", { loggedInAs: employeeUser });

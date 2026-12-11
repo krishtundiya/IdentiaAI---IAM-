@@ -331,15 +331,14 @@ def _execute(db: Session, actor: AppUser, wf: Workflow, step: WorkflowStep) -> d
         if req is not None:
             # Same pre-provisioning policy as the access-request path (incl. SoD), so a
             # workflow can't grant what a request would be blocked from.
-            from app.services.access_request_service import validate_policy
+            from app.services.access_request_service import policy_failure_message, validate_policy
 
             checks = validate_policy(db, req)
             req.policy_result_json = json.dumps(checks)
             failed = [c for c in checks if not c["passed"]]
             if failed:
                 req.status, req.updated_at = "policy_blocked", _now()
-                req.provisioning_error = "; ".join(f"{c['check']}: {c['detail']}"
-                                                   for c in failed)
+                req.provisioning_error = policy_failure_message(checks)
                 record_audit(db, actor_user_id=actor.id, action="access_request_policy_blocked",
                              target_type="access_request", target_id=req.id,
                              details={"employee_id": emp.id, "group_id": group.id,

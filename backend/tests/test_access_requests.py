@@ -268,3 +268,15 @@ def test_policy_results_are_stored(client, login, db):
     db.expire_all()
     checks = json.loads(db.get(AccessRequest, rid).policy_result_json)
     assert {c["check"] for c in checks} >= {"Request is approved", "Identity is active"}
+
+
+def test_policy_failure_message_names_the_failed_check():
+    """Phase 14: the bare check name ("No segregation-of-duties conflict: ...") read as a pass."""
+    from app.services.access_request_service import policy_failure_message
+    msg = policy_failure_message([
+        {"check": "Identity is active", "passed": True, "detail": "active"},
+        {"check": "No segregation-of-duties conflict", "passed": False,
+         "detail": "Payment Creation vs Payment Approval"},
+    ])
+    assert msg == ("Policy check failed: No segregation-of-duties conflict "
+                   "(Payment Creation vs Payment Approval)")

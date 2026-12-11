@@ -1,7 +1,7 @@
 # IDENTIA AI — Development Progress & Milestone Checklist
 
 ## Repository Inspection Findings (Phase 0)
-- **Workspace root:** `C:\Users\krish\OneDrive\IdentiaAI\IdentiaAI`
+- **Workspace root:** the repository root
 - **Existing files:** `AGENTS.md`, `README.md`, `docs/` (Phase 0 documentation), and `.git`.
 
 ---
@@ -22,9 +22,9 @@
 - [x] **Phase 11 — Security analytics & risk scoring** *(awaiting owner verification)*
 - [x] **Phase 12 — Audit, reports & exports** *(awaiting owner verification)*
 - [x] **Phase 13 — Integration testing, security review & hardening** *(awaiting owner verification)*
-- [ ] **Phase 14 — Documentation, GitHub portfolio & demonstration**
+- [x] **Phase 14 — Documentation, GitHub portfolio & demonstration** *(awaiting owner verification)*
 
-> Numbering follows `ANTIGRAVITY_PHASE_PLAN.md` (the earlier checklist here had drifted from it).
+> Numbering follows the project's phase plan (the earlier checklist here had drifted from it).
 
 ---
 
@@ -198,4 +198,24 @@
 - **Evidence:** backend `pytest` — 448 passed; `ruff` clean; migration up/down/up + `alembic check` clean from an empty DB. Frontend `vitest` — 50 passed; `tsc` clean; `vite build` OK. Clean clone: fresh venv + `npm ci`, migrate, seed, tests and build succeed. Browser crawl of all pages per role: no console errors or failed API calls.
 - **Not yet tested:** manual browser click-through by the owner (please verify).
 - **Upgrading an existing local DB:** no new migration; run `python -m app.seed.seed_data --reset --yes` to pick up the corrected seed.
+
+### Phase 14 — Documentation, GitHub portfolio & demonstration
+- **Status:** Testing (implemented; pending owner verification)
+- **Branch:** `phase-14-portfolio-docs` (built on `phase-13-integration-hardening`)
+- **Completed:**
+  - Documentation checked against the code and rewritten where it had drifted:
+    - README: overview, problem statement, features, architecture diagram, stack, screenshots, setup, demo accounts, AI configuration, tests and limitations. The setup now runs every backend command from `backend/`; the old instructions could create two different databases.
+    - `architecture.md`, describing the actual structure, request flow and AI boundary.
+    - `database-schema.md`, with an ER diagram generated from the models' foreign keys.
+    - `api-documentation.md`, with an overview covering all 110 operations.
+  - New documents: `modules.md`, `demo-script.md`, `learning-guide.md`, `roadmap.md`, `portfolio-summary.md`, plus 15 screenshots in `docs/screenshots/` taken from the running app on seed data.
+  - Demo script run end to end in a browser against fresh seed data (14 steps, no server errors), and adjusted where the UI differed (ticket identity ID, duplicate manager names, approval dialog).
+  - Defects found while preparing the demo and fixed with regression tests:
+    - Timestamps were shown in the wrong time zone (ADR-046).
+    - Membership history left out automated changes (ADR-047).
+    - Ticket analysis could list the same SOP twice.
+    - The wording of a blocked-grant message read like a pass.
+- **Evidence:** backend `pytest` — 451 passed; `ruff` clean; `alembic check` clean. Frontend `vitest` — 51 passed; `tsc` clean; `vite build` OK. Fresh clone following the README: install, migrate, seed, run and tests succeed with the mock AI provider and no API key. Secret scan of the working tree and history: no secrets.
+- **Not yet tested:** manual click-through by the owner (please verify).
+- **Upgrading an existing local DB:** no migration needed; optionally `python -m app.seed.seed_data --reset --yes`.
 

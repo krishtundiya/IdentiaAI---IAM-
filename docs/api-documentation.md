@@ -1,6 +1,29 @@
-# IDENTIA AI — API (through Phase 8)
+# IDENTIA AI — API reference
 
-Base path `/api/v1`. Interactive docs: `http://localhost:8000/docs`. Errors: `{"error": "...", "message": "..."}`. Lists return `{items, total, limit, offset}` (`limit` 1–100).
+Base path `/api/v1`: 99 paths and 110 operations, every one listed below. Interactive docs (`/docs`, `/redoc`, `/openapi.json`) are served only when `ENVIRONMENT=development`, for example at `http://127.0.0.1:8000/docs`.
+
+## Overview
+
+| Area | Operations | Who |
+| :--- | :-: | :--- |
+| Health, authentication | 4 | public (login, health); any signed-in user |
+| Identity management | 12 | scoped: own record, direct reports, or all for IAM staff |
+| Directory (simulated AD) | 18 | IAM Analyst, System Administrator |
+| IAM tickets and AI analysis | 12 | scoped; analysis and status changes for IAM staff |
+| Knowledge assistant | 7 | all users can ask; uploads and deletes are admin-only |
+| JML workflows | 11 | IAM staff; connector outages are admin-only |
+| Access requests | 6 | everyone can request; approval and provisioning follow role rules |
+| Roles and effective access | 6 | scoped reads; role changes for IAM staff |
+| Access governance (certification, SoD) | 18 | reviewers decide their own items; IAM staff manage |
+| Security analytics | 7 | IAM Analyst, System Administrator |
+| Reports | 3 | Manager (team reports), IAM staff (all) |
+| Administration, audit log, dashboard | 6 | System Administrator; dashboard for IAM staff |
+
+Authentication uses `Authorization: Bearer <token>` from `POST /auth/login`. Every API response carries security headers and `Cache-Control: no-store`.
+
+## Endpoints
+
+ Errors: `{"error": "...", "message": "..."}`. Lists return `{items, total, limit, offset}` (`limit` 1–100).
 
 | Method & path | Who | Notes |
 | :--- | :--- | :--- |

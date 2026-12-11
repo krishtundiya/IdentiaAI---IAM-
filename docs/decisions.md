@@ -182,3 +182,11 @@ This document records key technical decisions and explains *why* they were made 
 - **Decision:** A middleware adds nosniff, frame-deny and no-referrer headers to every response, and no-store plus a deny-all CSP to API responses. FastAPI's `/docs`, `/redoc` and `/openapi.json` are enabled only when `ENVIRONMENT=development`.
 - **Why:** Cheap defence in depth: JSON responses are never rendered or framed, sensitive data is not cached, and the full API map is not published outside development.
 
+## ADR-046: Timestamps are returned as explicit UTC from one column type
+- **Decision:** All timestamp columns use `UTCDateTime`, a SQLAlchemy type that stores UTC (converting aware values) and returns timezone-aware UTC values. The database schema is unchanged.
+- **Why:** SQLite stores no offset, so the API returned naive values that browsers treated as local time, and times were off by the viewer's UTC offset. Phase 12 fixed this in two services; one column type fixes it everywhere and prevents it from coming back.
+
+## ADR-047: Membership history shows every source of change
+- **Decision:** A directory account's membership history includes grants and removals applied by access requests, workflows and certification remediation (`access_provisioned` / `access_revoked`) alongside manual directory edits. Each entry is labelled with its source.
+- **Why:** The history is where an analyst checks why someone has or lost access. Showing only manual edits made automated changes invisible there, even though they were audited.
+

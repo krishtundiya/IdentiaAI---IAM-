@@ -1,4 +1,4 @@
-# IDENTIA AI — Phase 13 Test Report
+# IDENTIA AI — Test Report (Phases 13–14)
 
 > Integration testing, security review and quality hardening of a local learning project that uses synthetic data.
 > The project's developer did this review using automated tests and manual probing. **It is not a professional penetration test, security audit or certification**, and it does not mean the application is safe to deploy with real data.
@@ -7,15 +7,16 @@
 
 | Area | Result |
 | :--- | :--- |
-| Backend tests (`pytest`) | 448 passed, 0 failed, 0 warnings |
-| Frontend tests (`vitest`) | 50 passed, no React Router warnings |
+| Backend tests (`pytest`) | 451 passed, 0 failed, 0 warnings |
+| Frontend tests (`vitest`) | 51 passed, no React Router warnings |
 | TypeScript (`tsc --noEmit`, with `noUnusedLocals` / `noUnusedParameters`) | clean |
 | Lint (`ruff`) | clean |
 | Production build (`vite build`) | succeeds |
 | Migrations from an empty database | upgrade → `alembic check` → downgrade → upgrade → `alembic check`: clean |
 | Clean checkout (fresh clone, new venv, `pip install`, `npm ci`) | migrate, seed, tests and build succeed |
 | Browser crawl of every page and tab, per role | 0 console errors, 0 page errors, 0 failed API calls |
-| Defects found | 7 (3 security or integrity, 4 quality), all fixed with regression tests where testable |
+| Defects found | 11: 7 in Phase 13 (3 security or integrity, 4 quality) and 4 in Phase 14 (1 integrity, 3 quality); all fixed, with regression tests where testable |
+| Demo script ([demo-script.md](demo-script.md)) | Run end to end in a browser against fresh seed data: all 14 steps pass with no server errors |
 
 ## End-to-end journeys (`backend/tests/test_journeys.py`)
 
@@ -77,6 +78,10 @@ Manual probes were also run against the running server with scripts and a headle
 | 5 | The Administration menu item led to a placeholder page. | Low | Read-only list of application users (admin only). |
 | 6 | Unknown URLs showed a blank page. | Low | Not-found page added. |
 | 7 | Missing favicon (a `404` on every page load) and React Router future-flag warnings. | Low | Favicon added, and the router opts in to the v7 flags. |
+| 8 | Timestamps were shown 5½ hours off (or by the viewer's UTC offset) outside the audit log. The API returned naive UTC values, which browsers read as local time. Found while taking Phase 14 screenshots. | Medium | `UTCDateTime` column type: stored in UTC, always returned with an offset (ADR-046). Regression test: `test_api_timestamps_are_explicit_utc`. |
+| 9 | A directory account's membership history left out grants and removals made by access requests, workflows and certifications, so it said "no changes" after a mover. | Medium | History now includes `access_provisioned` and `access_revoked`, labelled with their source. Backend and frontend regression tests added. |
+| 10 | AI ticket analysis could list the same SOP twice (two sections of one document). | Low | SOP lookup keeps the best-matching section of each document. Regression test added. |
+| 11 | A blocked grant read "No segregation-of-duties conflict: …", which sounds like a pass. | Low | Message now reads "Policy check failed: No segregation-of-duties conflict (…)". Unit test added. |
 
 ## Remaining risks and limitations
 
@@ -96,7 +101,7 @@ These are known and accepted for a local demo. They would need work before any r
 
 ```powershell
 cd backend
-python -m pytest -q          # full suite (about 11 minutes)
+python -m pytest -q          # full suite (about 9–11 minutes)
 python -m ruff check .
 cd ../frontend
 npx vitest run; npx tsc --noEmit -p .; npm run build

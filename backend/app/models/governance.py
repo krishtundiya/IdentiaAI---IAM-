@@ -4,7 +4,6 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Date,
-    DateTime,
     ForeignKey,
     Integer,
     String,
@@ -15,7 +14,7 @@ from sqlalchemy import (
 from sqlalchemy import true as sa_true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.database import Base
+from app.core.database import Base, UTCDateTime
 
 
 class AccessReviewCampaign(Base):
@@ -48,9 +47,9 @@ class AccessReviewCampaign(Base):
         nullable=True,
     )
     created_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=True
+        UTCDateTime(), server_default=func.now(), nullable=True
     )
-    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
     items: Mapped[list["AccessReviewItem"]] = relationship(
         back_populates="campaign", cascade="all, delete-orphan"
@@ -74,7 +73,7 @@ class AccessReviewItem(Base):
     )
     # pending | retain | revoke | investigate (investigate is not final)
     decision: Mapped[str] = mapped_column(String(30), default="pending", nullable=False)
-    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     employee_id: Mapped[int | None] = mapped_column(
         ForeignKey("employees.id", ondelete="CASCADE", name="fk_review_item_employee"),
         nullable=True, index=True,
@@ -125,7 +124,7 @@ class SodRule(Base):
         nullable=True,
     )
     created_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=True
+        UTCDateTime(), server_default=func.now(), nullable=True
     )
 
 
@@ -149,14 +148,14 @@ class SodConflict(Base):
     status: Mapped[str] = mapped_column(String(30), default="open", nullable=False, index=True)
     status_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     detected_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        UTCDateTime(), server_default=func.now(), nullable=False
     )
-    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_seen_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     updated_by_user_id: Mapped[int | None] = mapped_column(
         ForeignKey("app_users.id", ondelete="SET NULL"), nullable=True
     )
-    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
 
 class AuditLog(Base):
@@ -171,7 +170,7 @@ class AuditLog(Base):
     target_id: Mapped[str] = mapped_column(String(80), nullable=False)
     details_json: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False, index=True
+        UTCDateTime(), server_default=func.now(), nullable=False, index=True
     )
     # Phase 12: consistent audit fields (derived centrally by audit_service.record_audit).
     result: Mapped[str] = mapped_column(

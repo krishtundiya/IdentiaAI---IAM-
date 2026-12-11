@@ -374,3 +374,17 @@ def test_meta_lists_reference_values(client, login):
     staff = client.get(f"{API}/meta", headers=login("analyst")).json()
     assert len(staff["categories"]) == 9 and staff["assignees"]
     assert client.get(f"{API}/meta", headers=login("employee")).json()["assignees"] == []
+
+
+def test_sop_references_list_each_document_once(client, login):
+    """Regression (Phase 14): two chunks of one SOP showed as the same title twice."""
+    h = login("analyst")
+    emp_id = client.get("/api/v1/employees?limit=1", headers=h).json()["items"][0]["id"]
+    t = _create(client, h, employee_id=emp_id, short_description="Needs access to LedgerFlow reporting",
+                description="Starting on month-end close next week and needs read access to "
+                            "LedgerFlow financial reports. Manager has agreed.",
+                category="Application Access", priority="medium")
+    refs = client.post(f"{API}/{t['id']}/analyze", headers=h).json()["analysis"]["sop_references"]
+    assert refs
+    docs = [r["document_id"] for r in refs]
+    assert len(docs) == len(set(docs))

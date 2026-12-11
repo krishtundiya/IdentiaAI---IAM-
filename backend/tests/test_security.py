@@ -321,3 +321,16 @@ def test_unreadable_stored_ai_result_does_not_break_the_ticket(client, login, se
     r = client.get(f"{API}/tickets/{tid}/ai-results", headers=login("analyst"))
     assert r.status_code == 200
     assert all(x["analysis"] for x in r.json())
+
+
+def test_api_timestamps_are_explicit_utc(client, login):
+    """Regression (Phase 14): naive UTC timestamps were shown as local time in the browser."""
+    h = login("analyst")
+    emp = client.get(f"{API}/employees?limit=1", headers=h).json()["items"][0]
+    t = client.post(f"{API}/tickets", headers=h, json={
+        "short_description": "Timestamp check", "description": "Checking timestamp format here.",
+        "category": "Password Reset", "employee_id": emp["id"]}).json()
+    wf = client.get(f"{API}/workflows?limit=1", headers=h).json()["items"][0]
+    for value in (t["created_at"], client.get(f"{API}/employees/{emp['id']}", headers=h).json()["created_at"],
+                  wf["created_at"]):
+        assert value.endswith(("Z", "+00:00")), value

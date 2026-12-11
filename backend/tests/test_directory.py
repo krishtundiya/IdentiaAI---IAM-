@@ -305,3 +305,21 @@ def test_nl_search_endpoint_returns_database_results(client, login, db):
     bad = client.post(f"{API}/search", json={"query": "delete all users"}, headers=h)
     assert bad.status_code == 422 and "Try:" in bad.json()["message"]
     assert db.query(Employee).count() >= 100  # nothing was executed
+
+
+def test_group_history_includes_workflow_grants_and_removals(client, login, db):
+    """Regression (Phase 14): access changed by a workflow was missing from the history."""
+    from app.models import Department
+    h = login("analyst")
+    eng = db.scalar(select(Department).where(Department.name == "Engineering"))
+    fin = db.scalar(select(Department).where(Department.name == "Finance"))
+    emp = db.scalar(select(Employee).where(Employee.department_id == eng.id,
+                                           Employee.employment_status == "active",
+                                           Employee.manager_id.isnot(None)).order_by(Employee.id))
+    url = f"{API}/users/{emp.id}/group-history"
+    before = {e["id"] for e in client.get(url, headers=h).json()}
+    wf = client.post("/api/v1/workflows/mover", headers=h, json={
+        "employee_id": emp.id, "department_id": fin.id, "reason": "History regression"}).json()
+    new = [e for e in client.get(url, headers=h).json() if e["id"] not in before]
+    assert {e["action"] for e in new} == {"access_provisioned", "access_revoked"}
+    assert all(e["details"]["reference"].startswith(f"workflow:{wf['id']}:") for e in new)

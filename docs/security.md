@@ -1,4 +1,4 @@
-# IDENTIA AI — Security Design (as implemented through Phase 13)
+# IDENTIA AI — Security Design (as implemented through Phase 14)
 
 > Local learning project with synthetic data. Not a certified security product. Do not expose it publicly with real credentials or data.
 

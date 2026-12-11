@@ -1,9 +1,9 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, false, func
+from sqlalchemy import Boolean, Float, ForeignKey, Integer, String, Text, false, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.database import Base
+from app.core.database import Base, UTCDateTime
 
 
 class AccessRequest(Base):
@@ -22,7 +22,7 @@ class AccessRequest(Base):
     justification: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(40), default="pending", nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        UTCDateTime(), server_default=func.now(), nullable=False
     )
     # "grant" adds access, "revoke" removes it.
     request_type: Mapped[str] = mapped_column(
@@ -33,9 +33,9 @@ class AccessRequest(Base):
         Integer, default=1, server_default="1", nullable=False
     )
     current_stage: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     # Provisioning is a separate state from approval.
-    provisioned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    provisioned_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     provisioning_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     policy_result_json: Mapped[str | None] = mapped_column(Text, nullable=True)
 
@@ -60,7 +60,7 @@ class Approval(Base):
         String(20), default="manager", server_default="manager", nullable=False
     )
     decided_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        UTCDateTime(), server_default=func.now(), nullable=False
     )
 
     request: Mapped["AccessRequest"] = relationship(back_populates="approvals")
@@ -79,7 +79,7 @@ class Ticket(Base):
     priority: Mapped[str] = mapped_column(String(30), default="medium", nullable=False)
     status: Mapped[str] = mapped_column(String(40), default="open", nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        UTCDateTime(), server_default=func.now(), nullable=False
     )
     short_description: Mapped[str | None] = mapped_column(String(200), nullable=True)
     reported_by_user_id: Mapped[int | None] = mapped_column(
@@ -93,9 +93,9 @@ class Ticket(Base):
                                                   nullable=False)
     resolution_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     closure_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
-    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    closed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
     ai_results: Mapped[list["TicketAIResult"]] = relationship(
         back_populates="ticket", cascade="all, delete-orphan"
@@ -123,7 +123,7 @@ class TicketComment(Base):
     is_internal: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(),
                                               nullable=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        UTCDateTime(), server_default=func.now(), nullable=False
     )
 
     ticket: Mapped["Ticket"] = relationship(back_populates="comments")
@@ -146,7 +146,7 @@ class TicketEvent(Base):
     to_value: Mapped[str | None] = mapped_column(String(200), nullable=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        UTCDateTime(), server_default=func.now(), nullable=False
     )
 
     ticket: Mapped["Ticket"] = relationship(back_populates="events")
@@ -164,7 +164,7 @@ class TicketAIResult(Base):
     confidence: Mapped[float] = mapped_column(Float, nullable=False)
     result_json: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        UTCDateTime(), server_default=func.now(), nullable=False
     )
     model_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
     needs_human_review: Mapped[bool] = mapped_column(Boolean, default=False,
@@ -198,7 +198,7 @@ class TicketAIFeedback(Base):
     applied_to_ticket: Mapped[bool] = mapped_column(Boolean, default=False,
                                                     server_default=false(), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        UTCDateTime(), server_default=func.now(), nullable=False
     )
 
     ai_result: Mapped["TicketAIResult"] = relationship(back_populates="feedback")
@@ -217,15 +217,15 @@ class Workflow(Base):
         ForeignKey("app_users.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        UTCDateTime(), server_default=func.now(), nullable=False
     )
     reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     params_json: Mapped[str | None] = mapped_column(Text, nullable=True)  # validated input
     report_json: Mapped[str | None] = mapped_column(Text, nullable=True)  # diff / outcome
     # Optional client key: repeating a create with the same key returns the same workflow.
     idempotency_key: Mapped[str | None] = mapped_column(String(100), nullable=True, unique=True)
-    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
     steps: Mapped[list["WorkflowStep"]] = relationship(
         back_populates="workflow", cascade="all, delete-orphan",
@@ -255,7 +255,7 @@ class WorkflowStep(Base):
     )
     attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
-    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
     workflow: Mapped["Workflow"] = relationship(back_populates="steps")

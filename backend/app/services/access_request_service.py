@@ -168,6 +168,13 @@ def sod_conflicts(db: Session, held_groups: set[int], new_group: int) -> list[st
     return out
 
 
+def policy_failure_message(checks: list[dict]) -> str:
+    """Name each failed check, e.g. "Policy check failed: No segregation-of-duties
+    conflict (Payment Creation vs Payment Approval)"."""
+    failed = [f"{c['check']} ({c['detail']})" for c in checks if not c["passed"]]
+    return "Policy check failed: " + "; ".join(failed)
+
+
 def validate_policy(db: Session, req: AccessRequest) -> list[dict]:
     """Deterministic checks run immediately before provisioning."""
     emp = db.get(Employee, req.employee_id)
@@ -205,8 +212,7 @@ def provision(db: Session, actor: AppUser, req: AccessRequest) -> AccessRequest:
     req.updated_at = _now()
     if not all(c["passed"] for c in checks):
         req.status = "policy_blocked"
-        req.provisioning_error = "; ".join(f"{c['check']}: {c['detail']}" for c in checks
-                                           if not c["passed"])
+        req.provisioning_error = policy_failure_message(checks)
         _audit(db, actor, "access_request_policy_blocked", req, failed=req.provisioning_error)
         db.commit()
         return req

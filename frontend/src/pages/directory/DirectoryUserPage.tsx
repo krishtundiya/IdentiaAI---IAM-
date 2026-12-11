@@ -115,6 +115,17 @@ function AddGroupForm({ userId, onDone }: { userId: number; onDone: (msg: string
   );
 }
 
+const ADDED_ACTIONS = new Set(["group_member_added", "access_provisioned"]);
+
+/** Directory edits carry a reason; automated changes say where they came from. */
+function historyNote(details: Record<string, unknown>): string {
+  if (details.reason) return String(details.reason);
+  const [kind, id] = String(details.reference ?? "").split(":");
+  if (kind === "access_request") return `via access request #${id}`;
+  if (kind === "workflow") return `via ${String(details.source ?? "").replace("_", " ")} #${id}`;
+  return details.source ? `via ${String(details.source).replace("_", " ")}` : "";
+}
+
 export function DirectoryUserPage() {
   const id = Number(useParams().id);
   const { can } = useAuth();
@@ -227,8 +238,8 @@ export function DirectoryUserPage() {
           {history.data?.map((h) => (
             <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
               <span>
-                <Badge value={h.action === "group_member_added" ? "added" : "removed"} />{" "}
-                {String(h.details.group_name ?? "")} — <span className="text-slate-600">{String(h.details.reason ?? "")}</span>
+                <Badge value={ADDED_ACTIONS.has(h.action) ? "added" : "removed"} />{" "}
+                {String(h.details.group_name ?? "")} — <span className="text-slate-600">{historyNote(h.details)}</span>
               </span>
               <time className="text-xs text-slate-500">{new Date(h.created_at).toLocaleString()}</time>
             </li>
