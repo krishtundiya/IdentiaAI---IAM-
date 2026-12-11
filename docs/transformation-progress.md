@@ -2,15 +2,15 @@
 
 This document tracks the work to turn IDENTIA AI into a coherent enterprise IAM product demonstration. It is the hand-over point between work sessions: read it before continuing.
 
-Branches: `enterprise-ui-transformation` (Phase 3, built on `phase-14-portfolio-docs`), then `enterprise-phase-4-modules` (Phase 4, built on Phase 3).
+Branches: `enterprise-ui-transformation` (Phase 3, built on `phase-14-portfolio-docs`), then `enterprise-phase-4-modules` (Phase 4, built on Phase 3), then `enterprise-phase-5-functional-security` (Phase 5, built on Phase 4).
 
 | Phase | Scope | Status |
 |---|---|---|
 | 1. Audit | Inspect the whole project and report problems and priorities | Done |
 | 2. Design direction | Design system, layout and page-by-page plan; owner approval | Done (approved) |
 | 3. Core UI | Design tokens, themes, application shell, dashboard, shared components | Done (pushed) |
-| 4. Modules | Move every page to the shared components; page-level fixes | Done, pending owner review |
-| 5. Functional and security | Missing workflows, backend gaps, permissions, validation | Not started |
+| 4. Modules | Move every page to the shared components; page-level fixes | Done (pushed) |
+| 5. Functional and security | Missing workflows, backend gaps, permissions, validation | Done, pending owner review |
 | 6. Testing and refinement | Full test pass, page inspection, responsive checks | Not started |
 | 7. Documentation | GitHub documents, user guide, technical documentation | Not started |
 | 8. Final review | End-to-end demonstration and final report | Not started |
@@ -123,6 +123,37 @@ Branch `enterprise-phase-4-modules`. Business rules and API calls are unchanged,
 - `SortableHeader` is used on the identity access table only; other tables keep their existing order. Not changed, to avoid altering page behaviour without tests.
 - No manual click-through by the owner yet.
 
-## Next: Phase 5 (functional and security)
+## Phase 5: functional and security improvements
 
-Review missing workflows, backend gaps, permission checks and input validation, as set out in the transformation brief.
+Branch `enterprise-phase-5-functional-security`.
+
+**Security review (Part 5 of the brief): findings**
+- Authentication on every endpoint: 114 operations; only `login` and `health` are public. Covered by the existing parameterised test.
+- Authorisation: permission checks on every staff and admin function, per-record scope checks on identity, ticket, request and campaign records, no self-approval, leaver lockout. All covered by `test_security.py`.
+- Passwords are Argon2id hashes. Failed logins are throttled and give no account enumeration. The default `SECRET_KEY` is refused outside development.
+- AI boundary: the AI layer only classifies, explains and recommends. It has no route to approve, provision or change records.
+- Audit: every committed change writes an audit entry, except ticket comments, which are recorded in the ticket's own activity trail. Checked by a scan of every function that commits.
+- **Gaps found and fixed:** no password change; no way to disable, re-enable or re-role a login account, or reset its password; nothing ended other sessions after a credential change.
+
+**Implemented**
+- **Change password** (account menu, every role). Needs the current password; new password of 12–128 characters, without the email name; 5 attempts a minute. Other sessions end; this session gets a new token (ADR-052).
+- **Account administration** (Administration page, System Administrator). Disable or enable, change role, reset password. A reason is required and each change is audited without secrets. The temporary password is shown once. Administrators cannot change their own account, the last active System Administrator cannot be removed, and Manager/Employee roles need a linked identity.
+- **Applications catalogue** (`/applications`, IAM staff). Applications with connector status, access groups by risk, the entitlements each grants and current holders, with search and a risk filter kept in the address. The dashboard's Applications tile now opens it.
+- Migration `c6a4e1f7d203` adds `app_users.credentials_changed_at`.
+
+**Decisions:** ADR-052 (credentials version in tokens), ADR-053 (roles stay in code; catalogue read-only).
+
+**Evidence**
+- Backend: 13 new tests in `test_accounts.py`; security list extended for the new endpoints. Full suite: see the end-of-phase report. Migration upgrades, downgrades and re-applies on a copy of the dev database; `alembic check` reports no drift.
+- Frontend: 7 new tests (`accounts.test.tsx`); vitest 76 passed; `tsc` clean; build OK.
+- axe across all roles in light and dark: 0 findings. The change-password and change-role dialogs: 0 findings in both themes.
+
+**Left for later phases**
+- No MFA and no forced change of a reset password at next sign-in (documented in `security.md`).
+- The 25 unpaged list endpoints found in Phase 1, and the new catalogue endpoint, still return plain arrays. Changing them affects every list page, so it is a Phase 6 candidate.
+- Seed data realism (identical ticket creation dates, repeated summaries) for demo readiness.
+- Sorting on more tables.
+
+## Next: Phase 6 (testing and refinement)
+
+Full test pass, page-by-page inspection, responsive checks, and the items left above.

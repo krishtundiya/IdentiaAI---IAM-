@@ -206,3 +206,11 @@ This document records key technical decisions and explains *why* they were made 
 ## ADR-051: List views take their filters from the address
 - **Decision:** Tabs and the main filters can be set from the page address (`/requests?tab=approvals`, `/workflows?status=failed`, `/tickets?open_only=1`, `/identities?status=active`, `?new=1` to open a form). The access-request tabs and status filter also write back to the address.
 - **Why:** Dashboard tiles and notifications must open the exact list they count, and filtered views should survive a refresh and be shareable.
+
+## ADR-052: A password change ends other sessions through a credentials version in the token
+- **Decision:** `app_users.credentials_changed_at` records the last password change or reset. Each access token carries it as a `cv` claim (milliseconds; `0` if never changed), and a token whose `cv` differs from the account's current value is rejected. The session that changed its own password receives a new token.
+- **Why:** After a password change or an administrator reset, sessions that may belong to someone else must end. Comparing the token's issue time does not work, because it has whole-second precision and a token issued in the same second would survive. Listing every issued token would need a session table. One nullable column and one claim give an exact check. Tokens issued before this change have no `cv` and are treated as `0`, so existing sessions keep working until a password changes.
+
+## ADR-053: Roles stay defined in code; the applications catalogue is read-only
+- **Decision:** Administrators can assign one of the four existing roles to an account, but cannot create roles or edit what a role allows. The applications catalogue lists applications, groups, entitlements and holders, but has no create or edit actions.
+- **Why:** The permission table in `app/core/permissions.py` is the single source of truth, and every backend check reads it. Editable roles would need a policy model, review of every check and a migration path. Applications, groups and entitlements are part of the simulated target systems and their seed data; changes to them would also change SoD rules, certifications and risk scores. Both stay out of scope until a phase that designs them properly.

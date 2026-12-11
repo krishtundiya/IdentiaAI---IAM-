@@ -1,4 +1,4 @@
-# IDENTIA AI — Security Design (as implemented through Phase 14)
+# IDENTIA AI — Security Design (as implemented through Phase 14 and transformation Phase 5)
 
 > Local learning project with synthetic data. Not a certified security product. Do not expose it publicly with real credentials or data.
 
@@ -9,6 +9,7 @@
 - Inactive users cannot log in, and tokens of a user deactivated later are rejected on the next request.
 - A login linked to an identity that is `inactive` or `terminated`, or whose directory account is disabled, is refused at sign-in (same generic `401`, audited as `identity_not_active`), and existing tokens for it stop working on the next request. Identities `on_leave` can still sign in.
 - `POST /auth/logout` denylists the token's `jti` until expiry.
+- `POST /auth/change-password` needs the current password and a new one of 12–128 characters that does not contain the email name. It is limited to 5 attempts a minute per account, and wrong current passwords are audited. Each token carries a credentials version (`cv`, the time of the last password change); changing or resetting a password moves it on, so every older token stops working (ADR-052). The session that made the change receives a new token.
 - `SECRET_KEY` must be set (≥32 chars) when `ENVIRONMENT` is not `development`; the app refuses to start otherwise.
 
 ## Authorisation
@@ -133,9 +134,16 @@ Each other department head also has a Manager login (`head.<department>@identia.
 
 ## Known limitations
 - Login throttle and AI rate limit are in-process memory (reset on restart; not shared across workers).
-- No refresh tokens, MFA, or password-change endpoint yet.
+- No refresh tokens or MFA. A reset temporary password is not forced to change at next sign-in; the dialog asks the person to change it.
 - The frontend keeps the token in `sessionStorage` (per tab; cleared when the tab closes) so refresh doesn't log out. Any XSS could read it; React escaping and no `dangerouslySetInnerHTML` keep that surface small. A 401 from the API clears the session.
 - The frontend hides controls by role using a mirror of the permission table (`frontend/src/auth/permissions.ts`). This is a convenience only; the backend enforces everything.
 - Audit immutability triggers exist on SQLite only and are dropped if a future batch migration recreates `audit_logs`.
 - The Content-Security-Policy covers API responses only; the frontend's static hosting must set its own headers in any deployment.
 - The JWT signing key is symmetric (HS256) and tokens cannot be revoked server-wide except by logout of that token or deactivating the user.
+
+## Account administration (transformation Phase 5)
+- `PATCH /admin/users/{id}` and `POST /admin/users/{id}/reset-password` need `user:admin` (System Administrator) and a reason. Both are audited (`account_update` with before/after, `password_reset`), and no password is ever written to the audit log.
+- Administrators cannot change their own account through these endpoints, and a change that would leave no active System Administrator is refused (`409`).
+- Manager and Employee roles need a linked workforce identity, because their permissions are scoped by it. Operator accounts can only be System Administrator or IAM Analyst.
+- Disabling an account ends its sessions at once (existing check on `is_active`). A role change applies from the next request, because the role is read from the database on every call.
+- Reset passwords are 16 random URL-safe characters from `secrets.token_urlsafe`, returned once and stored only as an Argon2id hash.

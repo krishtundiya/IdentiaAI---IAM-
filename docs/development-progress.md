@@ -238,3 +238,10 @@ Tracked in [transformation-progress.md](transformation-progress.md).
 - **Evidence:** frontend `vitest` — 69 passed; `tsc` clean; `vite build` OK. Backend ruff clean; new identity test passes. axe across all roles in light and dark, including four detail pages: 0 findings.
 - **Not yet tested:** manual click-through by the owner (please verify).
 
+### Transformation Phase 5 — Functional and security improvements
+- **Status:** Testing (implemented; pending owner verification)
+- **Branch:** `enterprise-phase-5-functional-security` (built on `enterprise-phase-4-modules`)
+- **Completed:** security review against the brief; self-service password change that ends other sessions; account administration (enable/disable, role change, password reset with guard rails and audit); read-only applications catalogue. ADR-052, ADR-053; migration `c6a4e1f7d203`.
+- **Evidence:** backend 13 new tests; frontend vitest 76 passed, `tsc` clean, build OK; axe 0 findings on all pages and the new dialogs; `alembic check` clean.
+- **Not yet tested:** manual click-through by the owner (please verify).
+

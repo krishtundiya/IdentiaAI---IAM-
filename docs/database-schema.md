@@ -80,7 +80,7 @@ Many tables record which application account acted. They are left out of the dia
 
 | Table | Purpose | Key Columns |
 | :--- | :--- | :--- |
-| `app_users` | People who can log into IDENTIA AI | `id`, `email`, `password_hash` (Argon2id), `role`, `is_active`, `employee_id` (nullable, unique FK to `employees`) |
+| `app_users` | People who can log into IDENTIA AI | `id`, `email`, `password_hash` (Argon2id), `role`, `is_active`, `employee_id` (nullable, unique FK to `employees`), `credentials_changed_at` (last password change or reset; see ADR-052) |
 | `organizational_units` | Simulated directory OU tree | `id`, `name`, `distinguished_name` (unique), `parent_id` (self FK) |
 | `revoked_tokens` | Logged-out JWT IDs (denylist until expiry) | `id`, `jti` (unique), `expires_at`, `revoked_at` |
 | `departments` | Organisation departments | `id`, `name`, `description` |

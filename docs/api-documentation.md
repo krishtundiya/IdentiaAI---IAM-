@@ -1,23 +1,23 @@
 # IDENTIA AI — API reference
 
-Base path `/api/v1`: 99 paths and 110 operations, every one listed below. Interactive docs (`/docs`, `/redoc`, `/openapi.json`) are served only when `ENVIRONMENT=development`, for example at `http://127.0.0.1:8000/docs`.
+Base path `/api/v1`: 103 paths and 114 operations, every one listed below. Interactive docs (`/docs`, `/redoc`, `/openapi.json`) are served only when `ENVIRONMENT=development`, for example at `http://127.0.0.1:8000/docs`.
 
 ## Overview
 
 | Area | Operations | Who |
 | :--- | :-: | :--- |
-| Health, authentication | 4 | public (login, health); any signed-in user |
+| Health, authentication | 5 | public (login, health); any signed-in user |
 | Identity management | 12 | scoped: own record, direct reports, or all for IAM staff |
 | Directory (simulated AD) | 18 | IAM Analyst, System Administrator |
 | IAM tickets and AI analysis | 12 | scoped; analysis and status changes for IAM staff |
 | Knowledge assistant | 7 | all users can ask; uploads and deletes are admin-only |
 | JML workflows | 11 | IAM staff; connector outages are admin-only |
 | Access requests | 6 | everyone can request; approval and provisioning follow role rules |
-| Roles and effective access | 6 | scoped reads; role changes for IAM staff |
+| Roles and effective access | 7 | scoped reads; role changes and the applications catalogue for IAM staff |
 | Access governance (certification, SoD) | 18 | reviewers decide their own items; IAM staff manage |
 | Security analytics | 7 | IAM Analyst, System Administrator |
 | Reports | 3 | Manager (team reports), IAM staff (all) |
-| Administration, audit log, dashboard | 6 | System Administrator; dashboard for IAM staff |
+| Administration, audit log, dashboard | 8 | System Administrator; dashboard for IAM staff |
 
 Authentication uses `Authorization: Bearer <token>` from `POST /auth/login`. Every API response carries security headers and `Cache-Control: no-store`.
 
@@ -31,6 +31,7 @@ Authentication uses `Authorization: Bearer <token>` from `POST /auth/login`. Eve
 | `POST /auth/login` | public | `{email, password}` → `{access_token, token_type, expires_at, user}`; `401` generic, `429` throttled |
 | `POST /auth/logout` | any authenticated | revokes the token; `204` |
 | `GET /auth/me` | any authenticated | current user |
+| `POST /auth/change-password` | any authenticated | `{current_password, new_password}` → new token for this session; other sessions end. `400` wrong current password (audited), `422` weak password (12–128 characters, no leading/trailing spaces, not containing the email name, different from current), `429` after 5 attempts a minute |
 | `GET /dashboard/summary` | Analyst, Admin | live metrics + chart buckets; `recent_activity` only for Admin (else `null`) |
 | `GET /departments` | any authenticated | for filters and forms |
 | `GET /employees?search=&department_id=&status=&manager_id=&sort=&order=&limit=&offset=` | any authenticated | scoped: own / direct reports / all; search covers name, email, employee #, AD username |
@@ -46,6 +47,8 @@ Authentication uses `Authorization: Bearer <token>` from `POST /auth/login`. Eve
 | `POST /access-requests/{id}/decision` | Manager, Analyst, Admin | `{decision: approved\|rejected, comments?}`; see ADR-009; does not provision |
 | `GET /audit-logs` | Admin | see "Audit log (Phase 12)" |
 | `GET /admin/users` | Admin | application accounts (no hashes) |
+| `PATCH /admin/users/{id}` | Admin | `{is_active?, role?, reason}`; audited with before/after. `409` for your own account or when it would leave no active System Administrator; `422` for an unknown role, Manager/Employee on an account without an identity, or no change |
+| `POST /admin/users/{id}/reset-password` | Admin | `{reason}` → `{temporary_password}`, shown once; the account's sessions end; audited without the password. `409` for your own account |
 
 ## Directory simulator (Phase 5) — Analyst, Admin only
 
@@ -141,6 +144,7 @@ Request statuses: `pending` (stage `manager` or `iam`), `approved`, `rejected`, 
 | :--- | :--- | :--- |
 | `GET /rbac/roles` | any | roles with their groups and departments |
 | `GET /rbac/groups` | any | requestable access groups |
+| `GET /rbac/applications` | Analyst, Admin | applications with connector status, their access groups, the entitlements each group grants and current holder counts |
 | `GET /rbac/employees/{id}/effective-access` | identity in scope | department/assigned roles, actual access with basis, missing, excess, SoD conflicts |
 | `POST /rbac/employees/{id}/roles` `{role_id, reason}` | Analyst, Admin | assign a role (audited) |
 | `DELETE /rbac/employees/{id}/roles/{role_id}?reason=` | Analyst, Admin | remove a role (audited) |
