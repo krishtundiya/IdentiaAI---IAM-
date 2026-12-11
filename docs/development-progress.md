@@ -21,7 +21,7 @@
 - [x] **Phase 10 — Access certification & SoD conflict detection** *(awaiting owner verification)*
 - [x] **Phase 11 — Security analytics & risk scoring** *(awaiting owner verification)*
 - [x] **Phase 12 — Audit, reports & exports** *(awaiting owner verification)*
-- [ ] **Phase 13 — Integration testing, security review & hardening**
+- [x] **Phase 13 — Integration testing, security review & hardening** *(awaiting owner verification)*
 - [ ] **Phase 14 — Documentation, GitHub portfolio & demonstration**
 
 > Numbering follows `ANTIGRAVITY_PHASE_PLAN.md` (the earlier checklist here had drifted from it).
@@ -185,4 +185,17 @@
 - **Evidence:** backend `pytest` — 294 passed; `ruff` clean; migration up/down/up + `alembic check` clean (also on a seeded DB). Frontend `vitest` — 47 passed; `tsc` clean; `vite build` OK.
 - **Not yet tested:** manual browser click-through (please verify).
 - **Upgrading an existing local DB:** `python -m alembic upgrade head`, then `python -m app.seed.seed_data --reset --yes`.
+
+### Phase 13 — Integration testing, security review & hardening
+- **Status:** Testing (implemented; pending owner verification)
+- **Branch:** `phase-13-integration-hardening` (built on `phase-12-audit-reports`)
+- **Completed:**
+  - Journey tests A–E (`tests/test_journeys.py`): joiner with privileged access, ticket with AI and knowledge citations, mover with old/new access comparison, certification with revocation, SoD detection, blocking and remediation, each checked against the audit trail.
+  - Security tests (`tests/test_security.py`), enumerated from the OpenAPI schema (110 operations): anonymous access, forged tokens, role refusals, record scoping for employees and managers, self-approval, disabled and leaver accounts, no 5xx for any role or input, secret scanning of responses, SQL injection, unsafe input, security headers.
+  - Defects fixed: leaver/inactive identities could still sign in (ADR-043); workflow grants bypassed SoD and fulfilment audit (ADR-044); invalid seeded AI result crashed the AI results view; no security headers and API docs exposed in all environments (ADR-045); Administration placeholder replaced by a read-only user list; not-found page; favicon; React Router warnings.
+  - Quality: stricter TypeScript (`noUnusedLocals`, `noUnusedParameters`), dead code removed, test warnings eliminated, no secrets or real company data in the repository or history.
+  - Report: [test-report.md](test-report.md) (results, defects and remaining risks).
+- **Evidence:** backend `pytest` — 448 passed; `ruff` clean; migration up/down/up + `alembic check` clean from an empty DB. Frontend `vitest` — 50 passed; `tsc` clean; `vite build` OK. Clean clone: fresh venv + `npm ci`, migrate, seed, tests and build succeed. Browser crawl of all pages per role: no console errors or failed API calls.
+- **Not yet tested:** manual browser click-through by the owner (please verify).
+- **Upgrading an existing local DB:** no new migration; run `python -m app.seed.seed_data --reset --yes` to pick up the corrected seed.
 
