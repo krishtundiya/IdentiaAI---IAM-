@@ -340,7 +340,7 @@ export function IdentityDetailPage() {
           </TabPanel>
         </section>
 
-        <aside className="space-y-6">
+        <aside aria-label="Identity details" className="space-y-6">
           <section className="rounded-xl border border-slate-200 bg-white p-5">
             <h2 className="text-base font-semibold text-slate-900">Employment</h2>
             <dl className="mt-2 divide-y divide-slate-100">

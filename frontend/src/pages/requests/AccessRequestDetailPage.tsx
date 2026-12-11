@@ -220,7 +220,7 @@ export function AccessRequestDetailPage() {
             )}
           </Card>
         </div>
-        <aside>
+        <aside aria-label="Request details">
           <Card title="Details">
             <dl className="-mt-2 divide-y divide-slate-100">
               {fact("Status", <Badge value={r.status} />)}

@@ -255,7 +255,7 @@ export function Layout({ children }: { children: ReactNode }) {
         Skip to main content
       </a>
 
-      <aside className={`hidden shrink-0 flex-col bg-nav md:flex ${collapsed ? "w-[4.5rem]" : "w-64"}`}>
+      <aside aria-label="Sidebar" className={`hidden shrink-0 flex-col bg-nav md:flex ${collapsed ? "w-[4.5rem]" : "w-64"}`}>
         <div className={`flex h-16 items-center border-b border-nav-border ${collapsed ? "justify-center px-2" : "px-5"}`}>
           <Brand compact={collapsed} />
         </div>

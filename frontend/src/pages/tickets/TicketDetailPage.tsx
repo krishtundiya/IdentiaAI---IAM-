@@ -386,22 +386,22 @@ function AIResultCard({
       </dl>
       {a.missing_information.length > 0 && (
         <div className="mt-3">
-          <h4 className="text-xs font-semibold text-slate-600">Missing information</h4>
+          <h3 className="text-xs font-semibold text-slate-600">Missing information</h3>
           <ul className="list-disc pl-5">{a.missing_information.map((m) => <li key={m}>{m}</li>)}</ul>
         </div>
       )}
       <div className="mt-3">
-        <h4 className="text-xs font-semibold text-slate-600">Troubleshooting steps</h4>
+        <h3 className="text-xs font-semibold text-slate-600">Troubleshooting steps</h3>
         <ol className="list-decimal pl-5">{a.troubleshooting_steps.map((s) => <li key={s}>{s}</li>)}</ol>
       </div>
       {a.sop_references.length > 0 && (
         <div className="mt-3">
-          <h4 className="text-xs font-semibold text-slate-600">Related SOPs</h4>
+          <h3 className="text-xs font-semibold text-slate-600">Related SOPs</h3>
           <ul className="list-disc pl-5">{a.sop_references.map((r) => <li key={r.chunk_id}>{r.title}</li>)}</ul>
         </div>
       )}
       <div className="mt-3">
-        <h4 className="text-xs font-semibold text-slate-600">Suggested resolution note</h4>
+        <h3 className="text-xs font-semibold text-slate-600">Suggested resolution note</h3>
         <p className="whitespace-pre-wrap">{a.suggested_resolution_note}</p>
       </div>
       <p className="mt-2 text-xs text-slate-500">Rationale: {a.rationale}</p>
@@ -582,7 +582,7 @@ export function TicketDetailPage() {
           </Card>
         </div>
 
-        <aside className="space-y-6">
+        <aside aria-label="Ticket details" className="space-y-6">
           <Card title="Details">
             <dl className="-mt-2 divide-y divide-slate-100">
               {fact("Status", <Badge value={t.status} />)}
