@@ -5,13 +5,16 @@ import { useApi } from "../../api/useApi";
 import type { AuditEntry, AuditFilters, ReportFilters, ReportInfo } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
 import { Badge, Card, EmptyState, ErrorBanner, Loading, PageHeader, Pagination } from "../../components/ui";
+import { TabPanel, Tabs } from "../../components/Tabs";
+import { useUrlState } from "../../lib/useUrlState";
+import { formatDateTime } from "../../lib/format";
 
 const PAGE = 50;
 
 function fmt(value: unknown): string {
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value)) return new Date(value).toLocaleString();
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value)) return formatDateTime(value);
   return String(value);
 }
 
@@ -59,7 +62,7 @@ function ReportView({ info }: { info: ReportInfo }) {
   return (
     <div className="space-y-3">
       <div>
-        <h3 className="text-lg font-semibold text-slate-900">{info.title}</h3>
+        <h2 className="text-lg font-semibold text-slate-900">{info.title}</h2>
         <p className="text-sm text-slate-600">{info.description}</p>
         {info.notes.map((n) => (
           <p key={n} className="text-xs text-slate-500">
@@ -113,12 +116,12 @@ function ReportView({ info }: { info: ReportInfo }) {
         <EmptyState message="No rows match these filters." />
       ) : (
         <>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className="min-w-full divide-y divide-slate-200" aria-label={`${info.title} report`}>
               <thead>
                 <tr>
                   {data.columns.map((c) => (
-                    <th key={c.key} className="th whitespace-nowrap">
+                    <th scope="col" key={c.key} className="th whitespace-nowrap">
                       {c.label}
                     </th>
                   ))}
@@ -138,7 +141,7 @@ function ReportView({ info }: { info: ReportInfo }) {
             </table>
           </div>
           <Pagination total={data.total} limit={PAGE} offset={offset} onChange={setOffset} />
-          <p className="text-xs text-slate-500">Generated {new Date(data.generated_at).toLocaleString()} from live data.</p>
+          <p className="text-xs text-slate-500">Generated {formatDateTime(data.generated_at)} from live data.</p>
         </>
       )}
     </div>
@@ -199,7 +202,7 @@ function HistoryList({ title, items, onOpen }: { title: string; items: AuditEntr
               #{h.id} {h.action}
             </button>{" "}
             <span className="text-slate-500">
-              {new Date(h.created_at).toLocaleString()} · {h.actor_name ?? "—"}
+              {formatDateTime(h.created_at)} · {h.actor_name ?? "—"}
             </span>
           </li>
         ))}
@@ -227,7 +230,7 @@ function AuditDetail({ id, onOpen, onClose }: { id: number; onOpen: (id: number)
           </div>
           <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1 text-xs">
             <dt className="text-slate-500">When</dt>
-            <dd>{new Date(data.created_at).toLocaleString()}</dd>
+            <dd>{formatDateTime(data.created_at)}</dd>
             <dt className="text-slate-500">Actor</dt>
             <dd>{data.actor_name ? `${data.actor_name} (${data.actor_email}, ${data.actor_role})` : "system"}</dd>
             <dt className="text-slate-500">Target</dt>
@@ -345,19 +348,19 @@ function AuditLog() {
           <table className="min-w-full divide-y divide-slate-200" aria-label="Audit log">
             <thead>
               <tr>
-                <th className="th">When</th>
-                <th className="th">Actor</th>
-                <th className="th">Action</th>
-                <th className="th">Result</th>
-                <th className="th">Target</th>
-                <th className="th">Identity</th>
-                <th className="th">Related</th>
+                <th scope="col" className="th">When</th>
+                <th scope="col" className="th">Actor</th>
+                <th scope="col" className="th">Action</th>
+                <th scope="col" className="th">Result</th>
+                <th scope="col" className="th">Target</th>
+                <th scope="col" className="th">Identity</th>
+                <th scope="col" className="th">Related</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {data.items.map((e) => (
                 <tr key={e.id}>
-                  <td className="td whitespace-nowrap text-xs">{new Date(e.created_at).toLocaleString()}</td>
+                  <td className="td whitespace-nowrap text-xs">{formatDateTime(e.created_at)}</td>
                   <td className="td text-xs">{e.actor_name ?? "system"}</td>
                   <td className="td">
                     <button className="font-mono text-xs text-sky-700 hover:underline" onClick={() => setOpen(e.id)}>
@@ -386,11 +389,11 @@ function AuditLog() {
 export function AuditReportsPage() {
   const { can } = useAuth();
   const auditor = can("audit:view");
-  const [tab, setTab] = useState<"reports" | "audit">("reports");
+  const [tab, setTab] = useUrlState<"reports" | "audit">("tab", "reports", ["reports", "audit"]);
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Audit & Reports"
+        title={can("report:view_all") ? "Audit & reports" : "Reports"}
         description={
           can("report:view_all")
             ? "Operational reports with CSV export, and the append-only audit trail."
@@ -399,23 +402,17 @@ export function AuditReportsPage() {
       />
       <Card>
         {auditor && (
-          <div role="tablist" className="mb-4 flex gap-1 border-b border-slate-200">
-            {(["reports", "audit"] as const).map((t) => (
-              <button
-                key={t}
-                role="tab"
-                aria-selected={tab === t}
-                onClick={() => setTab(t)}
-                className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
-                  tab === t ? "border-sky-600 text-sky-700" : "border-transparent text-slate-500 hover:text-slate-700"
-                }`}
-              >
-                {t === "reports" ? "Reports" : "Audit log"}
-              </button>
-            ))}
+          <div className="mb-4 border-b border-slate-200">
+            <Tabs label="Audit and reports views" idPrefix="audit" value={tab} onChange={setTab} tabs={[{ id: "reports" as const, label: "Reports" }, { id: "audit" as const, label: "Audit log" }]} />
           </div>
         )}
-        {tab === "reports" || !auditor ? <Reports /> : <AuditLog />}
+        {auditor ? (
+          <TabPanel idPrefix="audit" value={tab}>
+            {tab === "reports" ? <Reports /> : <AuditLog />}
+          </TabPanel>
+        ) : (
+          <Reports />
+        )}
       </Card>
     </div>
   );

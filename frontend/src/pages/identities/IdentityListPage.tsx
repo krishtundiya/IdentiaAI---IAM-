@@ -53,7 +53,7 @@ export function IdentityListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Identity Management"
+        title="Identities"
         description="Synthetic workforce identities you are permitted to view."
         actions={
           can("employee:write") && (
@@ -122,12 +122,12 @@ export function IdentityListPage() {
             <table className="min-w-full divide-y divide-slate-200">
               <thead>
                 <tr>
-                  <th className="th">Employee #</th>
-                  <th className="th">Name</th>
-                  <th className="th hidden lg:table-cell">Email</th>
-                  <th className="th">Department</th>
-                  <th className="th hidden md:table-cell">Title</th>
-                  <th className="th">Status</th>
+                  <th scope="col" className="th">Employee #</th>
+                  <th scope="col" className="th">Name</th>
+                  <th scope="col" className="th hidden lg:table-cell">Email</th>
+                  <th scope="col" className="th">Department</th>
+                  <th scope="col" className="th hidden md:table-cell">Title</th>
+                  <th scope="col" className="th">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

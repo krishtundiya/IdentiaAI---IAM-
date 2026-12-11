@@ -28,11 +28,11 @@ export function AdministrationPage() {
             <table className="min-w-full divide-y divide-slate-200" aria-label="Application users">
               <thead>
                 <tr>
-                  <th className="th">Name</th>
-                  <th className="th">Email</th>
-                  <th className="th">Role</th>
-                  <th className="th">Linked identity</th>
-                  <th className="th">Status</th>
+                  <th scope="col" className="th">Name</th>
+                  <th scope="col" className="th">Email</th>
+                  <th scope="col" className="th">Role</th>
+                  <th scope="col" className="th">Linked identity</th>
+                  <th scope="col" className="th">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

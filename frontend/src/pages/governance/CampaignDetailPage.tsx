@@ -152,7 +152,7 @@ export function CampaignDetailPage() {
       </Card>
       <p className="text-xs text-slate-500">
         <Link className="text-sky-700 hover:underline" to="/governance">
-          ← Access Governance
+          ← Certifications & reviews
         </Link>
       </p>
       {confirm === "cancel" && (

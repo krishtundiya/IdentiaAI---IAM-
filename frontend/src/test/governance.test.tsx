@@ -94,7 +94,7 @@ describe("Access governance", () => {
     mockApi({ "GET /auth/me": () => employeeUser });
     renderApp("/governance", { loggedInAs: employeeUser });
     expect(await screen.findByText(/do not have permission/)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Access Governance" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Certifications & SoD|Access reviews/ })).not.toBeInTheDocument();
   });
 
   it("lets a reviewer revoke with a mandatory comment and explains the removal process", async () => {

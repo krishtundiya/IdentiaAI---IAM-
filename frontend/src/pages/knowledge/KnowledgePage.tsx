@@ -13,6 +13,8 @@ import {
   PageHeader,
   SuccessBanner,
 } from "../../components/ui";
+import { TabPanel, Tabs } from "../../components/Tabs";
+import { useUrlState } from "../../lib/useUrlState";
 
 type Tab = "ask" | "documents";
 
@@ -328,40 +330,24 @@ function DocumentsTab({ meta }: { meta: KnowledgeMeta }) {
 
 export function KnowledgePage() {
   const meta = useApi(() => api.knowledgeMeta(), []);
-  const [tab, setTab] = useState<Tab>("ask");
+  const [tab, setTab] = useUrlState<Tab>("tab", "ask", ["ask", "documents"]);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Knowledge Assistant"
+        title="Knowledge base"
         description="Grounded answers from fictional IAM SOPs, with citations to the exact source."
       />
       {meta.loading && <Loading />}
       {meta.error && <ErrorBanner message={meta.error} />}
       {meta.data && (
         <Card>
-          <div role="tablist" className="mb-4 flex gap-2 border-b border-slate-200">
-            {(
-              [
-                ["ask", "Ask", <BookOpen key="i" className="h-4 w-4" />],
-                ["documents", "Documents", <FileText key="i" className="h-4 w-4" />],
-              ] as const
-            ).map(([key, label, icon]) => (
-              <button
-                key={key}
-                role="tab"
-                aria-selected={tab === key}
-                className={`-mb-px inline-flex items-center gap-1 border-b-2 px-3 py-2 text-sm font-medium ${
-                  tab === key ? "border-sky-600 text-sky-700" : "border-transparent text-slate-600"
-                }`}
-                onClick={() => setTab(key)}
-              >
-                {icon}
-                {label}
-              </button>
-            ))}
+          <div className="mb-4 border-b border-slate-200">
+            <Tabs label="Knowledge base views" idPrefix="knowledge" value={tab} onChange={setTab} tabs={[{ id: "ask", label: <><BookOpen className="h-4 w-4" aria-hidden />Ask</> }, { id: "documents", label: <><FileText className="h-4 w-4" aria-hidden />Documents</> }]} />
           </div>
-          {tab === "ask" ? <AskTab meta={meta.data} /> : <DocumentsTab meta={meta.data} />}
+          <TabPanel idPrefix="knowledge" value={tab}>
+            {tab === "ask" ? <AskTab meta={meta.data} /> : <DocumentsTab meta={meta.data} />}
+          </TabPanel>
         </Card>
       )}
     </div>

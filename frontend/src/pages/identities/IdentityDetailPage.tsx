@@ -15,8 +15,18 @@ import {
   SuccessBanner,
 } from "../../components/ui";
 import { EffectiveAccessTab } from "./EffectiveAccessTab";
+import { TabPanel, Tabs } from "../../components/Tabs";
+import { useUrlState } from "../../lib/useUrlState";
+import { formatDate, formatDateTime } from "../../lib/format";
 
 type Tab = "access" | "effective" | "requests" | "tickets" | "history";
+const TAB_TITLES: Record<Tab, string> = {
+  access: "Applications & groups",
+  effective: "Effective access",
+  requests: "Requests",
+  tickets: "Tickets",
+  history: "History",
+};
 
 function AccessTab({ id }: { id: number }) {
   const { data, error, loading } = useApi(() => api.employeeAccess(id), [id]);
@@ -32,11 +42,11 @@ function AccessTab({ id }: { id: number }) {
       <table className="min-w-full divide-y divide-slate-200">
         <thead>
           <tr>
-            <th className="th">Application</th>
-            <th className="th">Group</th>
-            <th className="th">Risk</th>
-            <th className="th">Status</th>
-            <th className="th">Assigned</th>
+            <th scope="col" className="th">Application</th>
+            <th scope="col" className="th">Group</th>
+            <th scope="col" className="th">Risk</th>
+            <th scope="col" className="th">Status</th>
+            <th scope="col" className="th">Assigned</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -46,7 +56,7 @@ function AccessTab({ id }: { id: number }) {
               <td className="td">{m.group_name}</td>
               <td className="td"><Badge value={m.risk_level} /></td>
               <td className="td"><Badge value={m.status} /></td>
-              <td className="td">{new Date(m.assigned_at).toLocaleDateString()}</td>
+              <td className="td">{formatDate(m.assigned_at)}</td>
             </tr>
           ))}
         </tbody>
@@ -110,7 +120,7 @@ function HistoryTab({ id }: { id: number }) {
         <li key={h.id} className="rounded-md border border-slate-100 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Badge value={h.action} />
-            <time className="text-xs text-slate-500">{new Date(h.created_at).toLocaleString()}</time>
+            <time className="text-xs text-slate-500">{formatDateTime(h.created_at)}</time>
           </div>
           <pre className="mt-2 overflow-x-auto whitespace-pre-wrap text-xs text-slate-600">
             {JSON.stringify(h.details, null, 2)}
@@ -128,7 +138,10 @@ export function IdentityDetailPage() {
   const location = useLocation();
   const flash = (location.state as { flash?: string } | null)?.flash;
   const { data: emp, error, loading, reload } = useApi(() => api.employee(id), [id]);
-  const [tab, setTab] = useState<Tab>("access");
+  const tabs: Tab[] = can("employee:read_all")
+    ? ["access", "effective", "requests", "tickets", "history"]
+    : ["access", "effective", "requests", "tickets"];
+  const [tab, setTab] = useUrlState<Tab>("tab", "access", tabs);
   const [confirm, setConfirm] = useState<"activate" | "deactivate" | null>(null);
   const [message, setMessage] = useState<string | null>(flash ?? null);
 
@@ -136,9 +149,6 @@ export function IdentityDetailPage() {
   if (error) return <ErrorBanner message={error} />;
   if (!emp) return null;
 
-  const tabs: Tab[] = can("employee:read_all")
-    ? ["access", "effective", "requests", "tickets", "history"]
-    : ["access", "effective", "requests", "tickets"];
   const isActive = emp.employment_status === "active";
 
   return (
@@ -174,7 +184,7 @@ export function IdentityDetailPage() {
             ["AD username", emp.ad_username],
             ["Manager", emp.manager_name ?? "—"],
             ["Direct reports", String(emp.direct_report_count)],
-            ["Created", new Date(emp.created_at).toLocaleDateString()],
+            ["Created", formatDate(emp.created_at)],
           ].map(([k, v]) => (
             <div key={k}>
               <dt className="text-xs text-slate-500">{k}</dt>
@@ -200,28 +210,16 @@ export function IdentityDetailPage() {
         </dl>
       </Card>
       <Card>
-        <div role="tablist" className="mb-4 flex gap-1 border-b border-slate-200">
-          {tabs.map((t) => (
-            <button
-              key={t}
-              role="tab"
-              aria-selected={tab === t}
-              onClick={() => setTab(t)}
-              className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium capitalize ${
-                tab === t
-                  ? "border-sky-600 text-sky-700"
-                  : "border-transparent text-slate-500 hover:text-slate-700"
-              }`}
-            >
-              {t === "access" ? "Applications & groups" : t === "effective" ? "Effective access" : t}
-            </button>
-          ))}
+        <div className="mb-4 border-b border-slate-200">
+          <Tabs label="Identity profile sections" idPrefix="identity" value={tab} onChange={setTab} tabs={tabs.map((t) => ({ id: t, label: TAB_TITLES[t] }))} />
         </div>
-        {tab === "access" && <AccessTab id={id} />}
-        {tab === "effective" && <EffectiveAccessTab id={id} />}
-        {tab === "requests" && <RequestsTab id={id} />}
-        {tab === "tickets" && <TicketsTab id={id} />}
-        {tab === "history" && <HistoryTab id={id} key={emp.employment_status} />}
+        <TabPanel idPrefix="identity" value={tab}>
+          {tab === "access" && <AccessTab id={id} />}
+          {tab === "effective" && <EffectiveAccessTab id={id} />}
+          {tab === "requests" && <RequestsTab id={id} />}
+          {tab === "tickets" && <TicketsTab id={id} />}
+          {tab === "history" && <HistoryTab id={id} key={emp.employment_status} />}
+        </TabPanel>
       </Card>
       {confirm && (
         <ConfirmDialog

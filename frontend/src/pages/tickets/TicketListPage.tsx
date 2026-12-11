@@ -15,6 +15,7 @@ import {
   PageHeader,
   Pagination,
 } from "../../components/ui";
+import { formatDate } from "../../lib/format";
 
 const LIMIT = 25;
 
@@ -162,7 +163,7 @@ export function TicketListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="IAM Ticket Intelligence"
+        title={staff ? "Tickets" : "My help tickets"}
         description={
           staff
             ? "Synthetic IAM tickets. AI analysis gives suggestions only; analysts make every decision."
@@ -240,16 +241,16 @@ export function TicketListPage() {
         {list.data && list.data.items.length === 0 && <EmptyState message="No tickets match these filters." />}
         {list.data && list.data.items.length > 0 && (
           <>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0}>
               <table className="min-w-full divide-y divide-slate-200">
                 <thead>
                   <tr>
-                    <th className="th">Number</th>
-                    <th className="th">Summary</th>
-                    <th className="th hidden md:table-cell">Category</th>
-                    <th className="th">Priority</th>
-                    <th className="th">Status</th>
-                    <th className="th hidden lg:table-cell">Created</th>
+                    <th scope="col" className="th">Number</th>
+                    <th scope="col" className="th">Summary</th>
+                    <th scope="col" className="th hidden md:table-cell">Category</th>
+                    <th scope="col" className="th">Priority</th>
+                    <th scope="col" className="th">Status</th>
+                    <th scope="col" className="th hidden lg:table-cell">Created</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -264,7 +265,7 @@ export function TicketListPage() {
                       <td className="td hidden md:table-cell">{t.category}</td>
                       <td className="td"><Badge value={t.priority} /></td>
                       <td className="td"><Badge value={t.status} /></td>
-                      <td className="td hidden lg:table-cell">{new Date(t.created_at).toLocaleDateString()}</td>
+                      <td className="td hidden lg:table-cell">{formatDate(t.created_at)}</td>
                     </tr>
                   ))}
                 </tbody>

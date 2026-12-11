@@ -29,8 +29,8 @@ export function BarChart({ title, data }: { title: string; data: Bucket[] }) {
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs text-slate-500">
-              <th className="pb-1 font-medium">Category</th>
-              <th className="pb-1 text-right font-medium">Count</th>
+              <th scope="col" className="pb-1 font-medium">Category</th>
+              <th scope="col" className="pb-1 text-right font-medium">Count</th>
             </tr>
           </thead>
           <tbody>

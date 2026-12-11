@@ -7,6 +7,8 @@ import type { CampaignInput, ReviewItem, SodConflict, SodRule } from "../../api/
 import { useAuth } from "../../auth/AuthContext";
 import { Badge, Card, ConfirmDialog, EmptyState, ErrorBanner, Loading, PageHeader } from "../../components/ui";
 import { ProgressBar, ReviewItemsTable } from "./ReviewItems";
+import { TabPanel, Tabs } from "../../components/Tabs";
+import { useUrlState } from "../../lib/useUrlState";
 
 type Tab = "reviews" | "campaigns" | "conflicts" | "rules";
 const TAB_LABELS: Record<Tab, string> = {
@@ -439,11 +441,11 @@ function Rules() {
       <table className="min-w-full divide-y divide-slate-200">
         <thead>
           <tr>
-            <th className="th">Rule</th>
-            <th className="th">Entitlement pair</th>
-            <th className="th">Severity</th>
-            <th className="th">Open conflicts</th>
-            <th className="th">Status</th>
+            <th scope="col" className="th">Rule</th>
+            <th scope="col" className="th">Entitlement pair</th>
+            <th scope="col" className="th">Severity</th>
+            <th scope="col" className="th">Open conflicts</th>
+            <th scope="col" className="th">Status</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -488,33 +490,23 @@ export function GovernancePage() {
   const { can } = useAuth();
   const staff = can("certification:manage");
   const tabs: Tab[] = staff ? ["reviews", "campaigns", "conflicts", "rules"] : ["reviews", "campaigns"];
-  const [tab, setTab] = useState<Tab>("reviews");
+  const [tab, setTab] = useUrlState<Tab>("tab", "reviews", tabs);
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Access Governance"
+        title={staff ? "Certifications & SoD" : "Access reviews"}
         description="Certify who should keep access, and find segregation-of-duties conflicts in actual group entitlements."
       />
       <Card>
-        <div role="tablist" className="mb-4 flex gap-1 border-b border-slate-200">
-          {tabs.map((t) => (
-            <button
-              key={t}
-              role="tab"
-              aria-selected={tab === t}
-              onClick={() => setTab(t)}
-              className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
-                tab === t ? "border-sky-600 text-sky-700" : "border-transparent text-slate-500 hover:text-slate-700"
-              }`}
-            >
-              {TAB_LABELS[t]}
-            </button>
-          ))}
+        <div className="mb-4 border-b border-slate-200">
+          <Tabs label="Governance views" idPrefix="governance" value={tab} onChange={setTab} tabs={tabs.map((t) => ({ id: t, label: TAB_LABELS[t] }))} />
         </div>
-        {tab === "reviews" && <MyReviews />}
-        {tab === "campaigns" && <Campaigns />}
-        {tab === "conflicts" && <Conflicts />}
-        {tab === "rules" && <Rules />}
+        <TabPanel idPrefix="governance" value={tab}>
+          {tab === "reviews" && <MyReviews />}
+          {tab === "campaigns" && <Campaigns />}
+          {tab === "conflicts" && <Conflicts />}
+          {tab === "rules" && <Rules />}
+        </TabPanel>
       </Card>
     </div>
   );

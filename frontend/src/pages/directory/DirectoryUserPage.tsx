@@ -15,6 +15,7 @@ import {
   SuccessBanner,
 } from "../../components/ui";
 import { AccountState, formatDate, SimulatorBanner } from "./common";
+import { formatDateTime } from "../../lib/format";
 
 type Action = "enable" | "disable" | "lock" | "unlock" | "reset";
 
@@ -203,11 +204,11 @@ export function DirectoryUserPage() {
           <table className="min-w-full divide-y divide-slate-200">
             <thead>
               <tr>
-                <th className="th">Group</th>
-                <th className="th">Application</th>
-                <th className="th">Risk</th>
-                <th className="th">Since</th>
-                <th className="th"><span className="sr-only">Actions</span></th>
+                <th scope="col" className="th">Group</th>
+                <th scope="col" className="th">Application</th>
+                <th scope="col" className="th">Risk</th>
+                <th scope="col" className="th">Since</th>
+                <th scope="col" className="th"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -241,7 +242,7 @@ export function DirectoryUserPage() {
                 <Badge value={ADDED_ACTIONS.has(h.action) ? "added" : "removed"} />{" "}
                 {String(h.details.group_name ?? "")} — <span className="text-slate-600">{historyNote(h.details)}</span>
               </span>
-              <time className="text-xs text-slate-500">{new Date(h.created_at).toLocaleString()}</time>
+              <time className="text-xs text-slate-500">{formatDateTime(h.created_at)}</time>
             </li>
           ))}
         </ol>

@@ -1,6 +1,7 @@
 import { FlaskConical } from "lucide-react";
 import type { DirectoryUser } from "../../api/types";
 import { Badge } from "../../components/ui";
+import { formatDate as formatSharedDate } from "../../lib/format";
 
 export function SimulatorBanner() {
   return (
@@ -28,6 +29,7 @@ export function AccountState({ user }: { user: Pick<DirectoryUser, "ad_account_e
   );
 }
 
+/** Directory dates: "Never" when a value is missing (e.g. no last sign-in). */
 export function formatDate(value: string | null, empty = "Never") {
-  return value ? new Date(value).toLocaleDateString() : empty;
+  return formatSharedDate(value, empty);
 }

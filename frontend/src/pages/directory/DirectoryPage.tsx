@@ -14,6 +14,8 @@ import {
   Pagination,
 } from "../../components/ui";
 import { AccountState, formatDate, SimulatorBanner } from "./common";
+import { TabPanel, Tabs } from "../../components/Tabs";
+import { useUrlState } from "../../lib/useUrlState";
 
 type Tab = "users" | "groups" | "ous" | "inactive";
 const TABS: [Tab, string][] = [
@@ -27,16 +29,16 @@ function UserTable({ users, ous }: { users: DirectoryUser[]; ous?: OrgUnit[] }) 
   const navigate = useNavigate();
   const ouName = (id: number | null) => ous?.find((o) => o.id === id)?.name ?? "—";
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" tabIndex={0}>
       <table className="min-w-full divide-y divide-slate-200">
         <thead>
           <tr>
-            <th className="th">Username</th>
-            <th className="th">Name</th>
-            <th className="th hidden md:table-cell">OU</th>
-            <th className="th">Account</th>
-            <th className="th hidden lg:table-cell">Identity</th>
-            <th className="th hidden md:table-cell">Last logon</th>
+            <th scope="col" className="th">Username</th>
+            <th scope="col" className="th">Name</th>
+            <th scope="col" className="th hidden md:table-cell">OU</th>
+            <th scope="col" className="th">Account</th>
+            <th scope="col" className="th hidden lg:table-cell">Identity</th>
+            <th scope="col" className="th hidden md:table-cell">Last logon</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -324,10 +326,10 @@ function InactiveTab() {
           <table className="min-w-full divide-y divide-slate-200">
             <thead>
               <tr>
-                <th className="th">Username</th>
-                <th className="th">Name</th>
-                <th className="th">Identity</th>
-                <th className="th">Days since logon</th>
+                <th scope="col" className="th">Username</th>
+                <th scope="col" className="th">Name</th>
+                <th scope="col" className="th">Identity</th>
+                <th scope="col" className="th">Days since logon</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -351,34 +353,24 @@ function InactiveTab() {
 }
 
 export function DirectoryPage() {
-  const [tab, setTab] = useState<Tab>("users");
+  const [tab, setTab] = useUrlState<Tab>("tab", "users", TABS.map(([id]) => id));
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Directory Management"
+        title="Directory"
         description="Simulated Active Directory administration over the shared identity data."
       />
       <SimulatorBanner />
       <Card>
-        <div role="tablist" className="mb-4 flex flex-wrap gap-1 border-b border-slate-200">
-          {TABS.map(([key, label]) => (
-            <button
-              key={key}
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() => setTab(key)}
-              className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
-                tab === key ? "border-sky-600 text-sky-700" : "border-transparent text-slate-500 hover:text-slate-700"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="mb-4 border-b border-slate-200">
+          <Tabs label="Directory views" idPrefix="directory" value={tab} onChange={setTab} tabs={TABS.map(([id, label]) => ({ id, label }))} />
         </div>
-        {tab === "users" && <UsersTab />}
-        {tab === "groups" && <GroupsTab />}
-        {tab === "ous" && <OUsTab />}
-        {tab === "inactive" && <InactiveTab />}
+        <TabPanel idPrefix="directory" value={tab}>
+          {tab === "users" && <UsersTab />}
+          {tab === "groups" && <GroupsTab />}
+          {tab === "ous" && <OUsTab />}
+          {tab === "inactive" && <InactiveTab />}
+        </TabPanel>
       </Card>
     </div>
   );

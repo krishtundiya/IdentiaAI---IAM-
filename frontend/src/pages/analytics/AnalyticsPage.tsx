@@ -5,6 +5,9 @@ import { useApi } from "../../api/useApi";
 import type { IdentityRisk } from "../../api/types";
 import { Badge, Card, EmptyState, ErrorBanner, Loading, PageHeader } from "../../components/ui";
 import { FindingCard } from "./FindingCard";
+import { TabPanel, Tabs } from "../../components/Tabs";
+import { useUrlState } from "../../lib/useUrlState";
+import { formatDateTime } from "../../lib/format";
 
 type Tab = "overview" | "identities" | "findings" | "rules";
 const TAB_LABELS: Record<Tab, string> = {
@@ -21,11 +24,11 @@ function IdentityTable({ rows }: { rows: IdentityRisk[] }) {
     <table className="min-w-full divide-y divide-slate-200">
       <thead>
         <tr>
-          <th className="th">Identity</th>
-          <th className="th">Score</th>
-          <th className="th">Level</th>
-          <th className="th">Triggered rules</th>
-          <th className="th">Open findings</th>
+          <th scope="col" className="th">Identity</th>
+          <th scope="col" className="th">Score</th>
+          <th scope="col" className="th">Level</th>
+          <th scope="col" className="th">Triggered rules</th>
+          <th scope="col" className="th">Open findings</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-slate-100">
@@ -56,7 +59,7 @@ function Counts({ title, data }: { title: string; data: Record<string, number> }
   const entries = Object.entries(data).sort((a, b) => b[1] - a[1]);
   return (
     <div>
-      <h3 className="mb-2 text-sm font-semibold text-slate-700">{title}</h3>
+      <h2 className="mb-2 text-sm font-semibold text-slate-700">{title}</h2>
       {entries.length ? (
         <ul className="space-y-1 text-sm">
           {entries.map(([k, v]) => (
@@ -101,11 +104,11 @@ function Overview() {
         <Counts title="Findings by status" data={data.by_status} />
       </div>
       <div>
-        <h3 className="mb-2 text-sm font-semibold text-slate-700">Highest-risk identities</h3>
+        <h2 className="mb-2 text-sm font-semibold text-slate-700">Highest-risk identities</h2>
         <IdentityTable rows={data.top_identities} />
       </div>
       <p className="text-xs text-slate-500">
-        Evaluated {new Date(data.as_of).toLocaleString()}. {data.disclaimer}
+        Evaluated {formatDateTime(data.as_of)}. {data.disclaimer}
       </p>
     </div>
   );
@@ -187,11 +190,11 @@ function Rules() {
       <table className="min-w-full divide-y divide-slate-200">
         <thead>
           <tr>
-            <th className="th">Rule</th>
-            <th className="th">Category</th>
-            <th className="th">Severity</th>
-            <th className="th">Points</th>
-            <th className="th">Recommended investigation</th>
+            <th scope="col" className="th">Rule</th>
+            <th scope="col" className="th">Category</th>
+            <th scope="col" className="th">Severity</th>
+            <th scope="col" className="th">Points</th>
+            <th scope="col" className="th">Recommended investigation</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -228,33 +231,23 @@ function Rules() {
 }
 
 export function AnalyticsPage() {
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useUrlState<Tab>("tab", "overview", Object.keys(TAB_LABELS) as Tab[]);
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Security Analytics"
+        title="Risk analytics"
         description="Deterministic, documented detection rules over identities, access and sign-ins. Every score is traceable to evidence."
       />
       <Card>
-        <div role="tablist" className="mb-4 flex gap-1 border-b border-slate-200">
-          {(Object.keys(TAB_LABELS) as Tab[]).map((t) => (
-            <button
-              key={t}
-              role="tab"
-              aria-selected={tab === t}
-              onClick={() => setTab(t)}
-              className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
-                tab === t ? "border-sky-600 text-sky-700" : "border-transparent text-slate-500 hover:text-slate-700"
-              }`}
-            >
-              {TAB_LABELS[t]}
-            </button>
-          ))}
+        <div className="mb-4 border-b border-slate-200">
+          <Tabs label="Security analytics views" idPrefix="analytics" value={tab} onChange={setTab} tabs={(Object.keys(TAB_LABELS) as Tab[]).map((t) => ({ id: t, label: TAB_LABELS[t] }))} />
         </div>
-        {tab === "overview" && <Overview />}
-        {tab === "identities" && <Identities />}
-        {tab === "findings" && <Findings />}
-        {tab === "rules" && <Rules />}
+        <TabPanel idPrefix="analytics" value={tab}>
+          {tab === "overview" && <Overview />}
+          {tab === "identities" && <Identities />}
+          {tab === "findings" && <Findings />}
+          {tab === "rules" && <Rules />}
+        </TabPanel>
       </Card>
     </div>
   );

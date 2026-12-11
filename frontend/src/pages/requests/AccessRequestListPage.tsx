@@ -9,6 +9,7 @@ import { Badge, Card, EmptyState, ErrorBanner, Loading, PageHeader, Pagination }
 import { ManagerPicker } from "../identities/ManagerPicker";
 import { TabPanel, Tabs } from "../../components/Tabs";
 import { useOpenNewFromUrl, useUrlState } from "../../lib/useUrlState";
+import { formatDate } from "../../lib/format";
 
 const LIMIT = 25;
 type Tab = "mine" | "approvals" | "all" | "roles" | "excess";
@@ -40,17 +41,17 @@ function RequestTable({ scope, status }: { scope: "mine" | "approvals" | "all"; 
     return <EmptyState message={scope === "approvals" ? "Nothing is waiting for your decision." : "No access requests."} />;
   return (
     <>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0}>
         <table className="min-w-full divide-y divide-slate-200">
           <thead>
             <tr>
-              <th className="th">#</th>
-              <th className="th">Identity</th>
-              <th className="th">Access</th>
-              <th className="th">Type</th>
-              <th className="th">Risk</th>
-              <th className="th">Status</th>
-              <th className="th">Raised</th>
+              <th scope="col" className="th">#</th>
+              <th scope="col" className="th">Identity</th>
+              <th scope="col" className="th">Access</th>
+              <th scope="col" className="th">Type</th>
+              <th scope="col" className="th">Risk</th>
+              <th scope="col" className="th">Status</th>
+              <th scope="col" className="th">Raised</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -78,7 +79,7 @@ function RequestTable({ scope, status }: { scope: "mine" | "approvals" | "all"; 
                   {stageText(r) && <div className="mt-1 text-xs text-slate-500">{stageText(r)}</div>}
                 </td>
                 <td className="td text-xs text-slate-600">
-                  {new Date(r.created_at).toLocaleDateString()}
+                  {formatDate(r.created_at)}
                   {r.requested_by_name && <div>by {r.requested_by_name}</div>}
                 </td>
               </tr>
@@ -255,11 +256,11 @@ function ExcessTab() {
           <table className="min-w-full divide-y divide-slate-200">
             <thead>
               <tr>
-                <th className="th">Identity</th>
-                <th className="th">Department</th>
-                <th className="th">Access</th>
-                <th className="th">Risk</th>
-                <th className="th">Why flagged</th>
+                <th scope="col" className="th">Identity</th>
+                <th scope="col" className="th">Department</th>
+                <th scope="col" className="th">Access</th>
+                <th scope="col" className="th">Risk</th>
+                <th scope="col" className="th">Why flagged</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -314,7 +315,7 @@ export function AccessRequestListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Access Requests"
+        title={can("request:approve") ? "Access requests" : "My access requests"}
         description="Request, approve and provision application access. Approval and provisioning are separate steps."
         actions={
           !creating && (

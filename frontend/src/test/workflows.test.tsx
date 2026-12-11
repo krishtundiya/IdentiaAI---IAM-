@@ -36,7 +36,7 @@ describe("JML workflows", () => {
     expect(await screen.findByText("Ava Patel")).toBeInTheDocument();
     expect(screen.getByText(/1 failed/)).toBeInTheDocument();
     // Analysts can see connectors but only admins can switch them.
-    expect(screen.getByRole("button", { name: "CareChart Sim connector online" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "CareChart Sim: online" })).toBeDisabled();
   });
 
   it("retries a failed step and shows the new state", async () => {
@@ -95,6 +95,6 @@ describe("JML workflows", () => {
   it("is not available to employees", async () => {
     mockApi({ "GET /auth/me": () => employeeUser });
     renderApp("/workflows", { loggedInAs: employeeUser });
-    await waitFor(() => expect(screen.queryByText("JML Workflows", { selector: "h1" })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Joiner · mover · leaver" })).not.toBeInTheDocument());
   });
 });

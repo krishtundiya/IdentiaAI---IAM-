@@ -53,17 +53,17 @@ export function ReviewItemsTable<T extends ReviewItem>({
 
   return (
     <>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0}>
         <table className="min-w-full divide-y divide-slate-200">
           <thead>
             <tr>
-              {extraColumn && <th className="th">{extraColumn.header}</th>}
-              <th className="th">Identity</th>
-              <th className="th">Access</th>
-              <th className="th">Why held</th>
-              {showReviewer && <th className="th">Reviewer</th>}
-              <th className="th">Decision</th>
-              <th className="th">
+              {extraColumn && <th scope="col" className="th">{extraColumn.header}</th>}
+              <th scope="col" className="th">Identity</th>
+              <th scope="col" className="th">Access</th>
+              <th scope="col" className="th">Why held</th>
+              {showReviewer && <th scope="col" className="th">Reviewer</th>}
+              <th scope="col" className="th">Decision</th>
+              <th scope="col" className="th">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>

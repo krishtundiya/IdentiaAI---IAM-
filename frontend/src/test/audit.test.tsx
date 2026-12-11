@@ -55,7 +55,7 @@ describe("Audit & reports", () => {
     mockApi({ "GET /auth/me": () => employeeUser });
     renderApp("/audit", { loggedInAs: employeeUser });
     expect(await screen.findByText(/do not have permission/)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Audit & Reports" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Audit & reports|Reports/ })).not.toBeInTheDocument();
   });
 
   it("shows a manager team reports only, without the audit log", async () => {

@@ -109,11 +109,11 @@ export function EffectiveAccessTab({ id }: { id: number }) {
           <table className="min-w-full divide-y divide-slate-200">
             <thead>
               <tr>
-                <th className="th">Application</th>
-                <th className="th">Group</th>
-                <th className="th">Risk</th>
-                <th className="th">Basis</th>
-                <th className="th">Entitlements</th>
+                <th scope="col" className="th">Application</th>
+                <th scope="col" className="th">Group</th>
+                <th scope="col" className="th">Risk</th>
+                <th scope="col" className="th">Basis</th>
+                <th scope="col" className="th">Entitlements</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

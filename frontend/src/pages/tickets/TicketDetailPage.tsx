@@ -14,6 +14,7 @@ import {
   PageHeader,
   SuccessBanner,
 } from "../../components/ui";
+import { formatDateTime } from "../../lib/format";
 
 const STATUS_LABEL: Record<string, string> = {
   in_progress: "Start work",
@@ -23,7 +24,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 function when(value: string | null) {
-  return value ? new Date(value).toLocaleString() : "—";
+  return value ? formatDateTime(value) : "—";
 }
 
 function StatusForm({

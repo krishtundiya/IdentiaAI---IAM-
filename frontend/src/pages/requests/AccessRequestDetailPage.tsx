@@ -5,6 +5,7 @@ import { api } from "../../api/client";
 import { useApi } from "../../api/useApi";
 import type { AccessRequestDetail } from "../../api/types";
 import { Badge, Card, ConfirmDialog, ErrorBanner, Loading, PageHeader, SuccessBanner } from "../../components/ui";
+import { formatDate, formatDateTime } from "../../lib/format";
 
 type Action = "approve" | "reject" | "cancel" | "provision";
 type StepState = "done" | "current" | "failed" | "waiting" | "skipped";
@@ -45,7 +46,7 @@ function timeline(r: AccessRequestDetail): { name: string; state: StepState; not
   const prov: { name: string; state: StepState; note?: string } = { name: "Provisioning", state: "waiting" };
   if (r.status === "fulfilled") {
     prov.state = "done";
-    prov.note = `Applied ${r.provisioned_at ? new Date(r.provisioned_at).toLocaleString() : ""}`;
+    prov.note = `Applied ${r.provisioned_at ? formatDateTime(r.provisioned_at) : ""}`;
   } else if (r.status === "approved") {
     prov.state = "current";
     prov.note = r.workflow_id ? `Handled by workflow #${r.workflow_id}` : "Approved — ready to provision";
@@ -174,7 +175,7 @@ export function AccessRequestDetailPage() {
           <div>
             <dt className="text-xs text-slate-500">Requested by</dt>
             <dd className="font-medium">
-              {r.requested_by_name ?? "—"} · {new Date(r.created_at).toLocaleDateString()}
+              {r.requested_by_name ?? "—"} · {formatDate(r.created_at)}
             </dd>
           </div>
           <div className="sm:col-span-2 lg:col-span-4">

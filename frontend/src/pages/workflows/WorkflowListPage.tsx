@@ -7,6 +7,7 @@ import type { AccessDifference, GroupRef } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
 import { Badge, Card, EmptyState, ErrorBanner, Loading, PageHeader, Pagination } from "../../components/ui";
 import { ManagerPicker } from "../identities/ManagerPicker";
+import { formatDate } from "../../lib/format";
 
 const LIMIT = 25;
 type Kind = "joiner" | "mover" | "leaver";
@@ -225,7 +226,6 @@ function Connectors() {
           <button
             key={c.application_id}
             disabled={!admin}
-            aria-label={`${c.name} connector ${c.status}`}
             className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${
               c.status === "online" ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20" : "bg-rose-50 text-rose-700 ring-rose-600/20"
             }`}
@@ -239,8 +239,9 @@ function Connectors() {
               }
             }}
           >
-            {c.status === "online" ? <PlugZap className="h-3 w-3" /> : <Plug className="h-3 w-3" />}
+            {c.status === "online" ? <PlugZap className="h-3 w-3" aria-hidden /> : <Plug className="h-3 w-3" aria-hidden />}
             {c.name}: {c.status}
+            {admin && <span className="sr-only">, select to switch {c.status === "online" ? "offline" : "online"}</span>}
           </button>
         ))}
       </div>
@@ -260,7 +261,7 @@ export function WorkflowListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="JML Workflows"
+        title="Joiner · mover · leaver"
         description="Joiner, Mover and Leaver automation over the simulated directory. Each step is recorded and audited."
         actions={(["joiner", "mover", "leaver"] as Kind[]).map((k) => (
           <button key={k} className={kind === k ? "btn-primary" : "btn-secondary"} onClick={() => setKind(kind === k ? null : k)}>
@@ -296,17 +297,17 @@ export function WorkflowListPage() {
         {list.data && list.data.items.length === 0 && <EmptyState message="No workflows match these filters." />}
         {list.data && list.data.items.length > 0 && (
           <>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0}>
               <table className="min-w-full divide-y divide-slate-200">
                 <thead>
                   <tr>
-                    <th className="th">#</th>
-                    <th className="th">Type</th>
-                    <th className="th">Identity</th>
-                    <th className="th">Status</th>
-                    <th className="th">Progress</th>
-                    <th className="th hidden md:table-cell">Started by</th>
-                    <th className="th hidden lg:table-cell">Created</th>
+                    <th scope="col" className="th">#</th>
+                    <th scope="col" className="th">Type</th>
+                    <th scope="col" className="th">Identity</th>
+                    <th scope="col" className="th">Status</th>
+                    <th scope="col" className="th">Progress</th>
+                    <th scope="col" className="th hidden md:table-cell">Started by</th>
+                    <th scope="col" className="th hidden lg:table-cell">Created</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -318,7 +319,7 @@ export function WorkflowListPage() {
                       <td className="td"><Badge value={w.status} /></td>
                       <td className="td text-sm">{w.steps_done}/{w.steps_total}{w.failed_steps > 0 && <span className="ml-1 text-rose-700">· {w.failed_steps} failed</span>}</td>
                       <td className="td hidden md:table-cell">{w.initiated_by_name ?? "—"}</td>
-                      <td className="td hidden lg:table-cell">{new Date(w.created_at).toLocaleDateString()}</td>
+                      <td className="td hidden lg:table-cell">{formatDate(w.created_at)}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -130,7 +130,7 @@ describe("directory simulator", () => {
     mockApi({ "GET /auth/me": () => employeeUser });
     renderApp("/directory", { loggedInAs: employeeUser });
     expect(await screen.findByText(/do not have permission/)).toBeInTheDocument();
-    expect(screen.queryByText("Directory Management")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Directory" })).not.toBeInTheDocument();
   });
 });
 

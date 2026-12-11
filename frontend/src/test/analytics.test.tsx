@@ -63,7 +63,7 @@ describe("Security analytics", () => {
     mockApi({ "GET /auth/me": () => employeeUser });
     renderApp("/analytics", { loggedInAs: employeeUser });
     expect(await screen.findByText(/do not have permission/)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Security Analytics" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Risk analytics" })).not.toBeInTheDocument();
   });
 
   it("shows the overview with levels and the highest-risk identities", async () => {
