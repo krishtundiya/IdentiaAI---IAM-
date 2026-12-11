@@ -140,6 +140,7 @@ export function ReviewItemsTable<T extends ReviewItem>({
           message={`${pending.item.employee_name} — ${pending.item.group_name}. ${d.message}`}
           confirmLabel={d.label}
           requireReason={d.reason}
+          optionalComment={!d.reason}
           danger={d.danger}
           onConfirm={async (comment) => {
             const updated = await api.decideReviewItem(pending.item.campaign_id, pending.item.id, pending.decision, comment);

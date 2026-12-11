@@ -155,6 +155,25 @@ describe("Access governance", () => {
     expect(await screen.findByText("Removal run finished: 1 fulfilled.")).toBeInTheDocument();
   });
 
+  it("keeps the item filter in the address and asks for every item under All", async () => {
+    const urls: string[] = [];
+    mockApi({
+      "GET /auth/me": () => analyst,
+      "GET /certifications/7/items": (u) => {
+        urls.push(String(u));
+        return [{ ...item, can_decide: false }];
+      },
+      "GET /certifications/7": () => ({ ...campaign, can_manage: true, reviewers: [] }),
+    });
+    renderApp("/governance/campaigns/7?items=all", { loggedInAs: analyst });
+    expect(await screen.findByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(urls.length).toBeGreaterThan(0));
+    expect(urls.every((u) => !u.includes("decision="))).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Revoked" }));
+    await waitFor(() => expect(urls.some((u) => u.includes("decision=revoke"))).toBe(true));
+    expect(screen.getByRole("region", { name: "Campaign totals" })).toHaveTextContent(/Pending/);
+  });
+
   it("explains SoD conflicts; only admins can accept risk", async () => {
     mockApi({
       "GET /auth/me": () => analyst,

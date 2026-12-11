@@ -4,12 +4,14 @@ import { Ban, Download, Rocket } from "lucide-react";
 import { api } from "../../api/client";
 import { useApi } from "../../api/useApi";
 import { useAuth } from "../../auth/AuthContext";
-import { Badge, Card, ConfirmDialog, ErrorBanner, Loading, PageHeader, SuccessBanner } from "../../components/ui";
+import { Badge, Card, ConfirmDialog, ErrorBanner, Loading, StatCard, SuccessBanner } from "../../components/ui";
+import { formatDate } from "../../lib/format";
+import { useUrlState } from "../../lib/useUrlState";
 import { ProgressBar, ReviewItemsTable } from "./ReviewItems";
 
 const FILTERS = [
   ["open", "Open"],
-  ["", "All"],
+  ["all", "All"],
   ["retain", "Retained"],
   ["revoke", "Revoked"],
   ["investigate", "Investigating"],
@@ -21,8 +23,11 @@ export function CampaignDetailPage() {
   const location = useLocation();
   const flash = (location.state as { flash?: string } | null)?.flash;
   const campaign = useApi(() => api.campaign(id), [id]);
-  const [filter, setFilter] = useState<string>("open");
-  const items = useApi(() => api.campaignItems(id, { decision: filter || undefined }), [id, filter]);
+  const [filter, setFilter] = useUrlState("items", "open", FILTERS.map(([v]) => v));
+  const items = useApi(
+    () => api.campaignItems(id, { decision: filter === "all" ? undefined : filter }),
+    [id, filter],
+  );
   const [message, setMessage] = useState<string | null>(flash ?? null);
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"cancel" | "remediate" | null>(null);
@@ -37,38 +42,47 @@ export function CampaignDetailPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={c.name}
-        description={`${c.scope_label} · ${c.start_date} to ${c.due_date}${c.created_by_name ? ` · created by ${c.created_by_name}` : ""}`}
-        actions={
-          c.can_manage && (
-            <>
-              <button
-                className="btn-secondary"
-                onClick={() => api.exportCampaign(id).catch((e) => setError(e instanceof Error ? e.message : "Export failed"))}
-              >
-                <Download className="h-4 w-4" /> Export CSV
+      <section className="flex flex-wrap items-start justify-between gap-4" aria-labelledby="campaign-title">
+        <div className="min-w-0">
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Certification campaign</p>
+          <h1 id="campaign-title" className="mt-1 text-2xl font-semibold text-slate-900">
+            {c.name}
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            {c.scope_label} · {formatDate(c.start_date)} to {formatDate(c.due_date)}
+            {c.created_by_name ? ` · created by ${c.created_by_name}` : ""}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Badge value={c.status} />
+            {c.overdue && <Badge value="overdue" />}
+          </div>
+        </div>
+        {c.can_manage && (
+          <div className="flex flex-wrap gap-2">
+            <button
+              className="btn-secondary"
+              onClick={() => api.exportCampaign(id).catch((e) => setError(e instanceof Error ? e.message : "Export failed"))}
+            >
+              <Download className="h-4 w-4" /> Export CSV
+            </button>
+            {can("request:fulfil") && c.revocations.awaiting_provisioning > 0 && (
+              <button className="btn-primary" onClick={() => setConfirm("remediate")}>
+                <Rocket className="h-4 w-4" /> Remove revoked access ({c.revocations.awaiting_provisioning})
               </button>
-              {can("request:fulfil") && c.revocations.awaiting_provisioning > 0 && (
-                <button className="btn-primary" onClick={() => setConfirm("remediate")}>
-                  <Rocket className="h-4 w-4" /> Remove revoked access ({c.revocations.awaiting_provisioning})
-                </button>
-              )}
-              {c.status === "active" && (
-                <button className="btn-secondary" onClick={() => setConfirm("cancel")}>
-                  <Ban className="h-4 w-4" /> Cancel campaign
-                </button>
-              )}
-            </>
-          )
-        }
-      />
+            )}
+            {c.status === "active" && (
+              <button className="btn-secondary" onClick={() => setConfirm("cancel")}>
+                <Ban className="h-4 w-4" /> Cancel campaign
+              </button>
+            )}
+          </div>
+        )}
+      </section>
       {message && <SuccessBanner message={message} />}
       {error && <ErrorBanner message={error} />}
       <Card>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge value={c.status} />
-          {c.overdue && <Badge value="overdue" />}
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-sm font-semibold text-slate-900">Progress</h2>
           <span className="text-sm text-slate-700">
             {c.completed} of {c.total} decided ({c.percent_complete}%)
           </span>
@@ -76,26 +90,23 @@ export function CampaignDetailPage() {
         <div className="mt-3">
           <ProgressBar percent={c.percent_complete} label="Campaign progress" />
         </div>
-        <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-3 lg:grid-cols-6">
-          {[
-            ["Pending", c.pending],
-            ["Investigating", c.investigate],
-            ["Retained", c.retain],
-            ["Revoked", c.revoke],
-            ["Removals done", c.revocations.fulfilled],
-            ["Removals waiting", c.revocations.awaiting_provisioning + c.revocations.policy_blocked],
-          ].map(([k, v]) => (
-            <div key={k}>
-              <dt className="text-xs text-slate-500">{k}</dt>
-              <dd className="text-lg font-semibold text-slate-900">{v}</dd>
-            </div>
-          ))}
-        </dl>
         {c.description && <p className="mt-3 text-sm text-slate-600">{c.description}</p>}
         <p className="mt-2 text-xs text-slate-500">
           Completion counts retained and revoked items; items under investigation are still open.
         </p>
       </Card>
+      <section className="grid gap-4 sm:grid-cols-3 xl:grid-cols-6" aria-label="Campaign totals">
+        <StatCard label="Pending" value={c.pending} />
+        <StatCard label="Investigating" value={c.investigate} />
+        <StatCard label="Retained" value={c.retain} />
+        <StatCard label="Revoked" value={c.revoke} />
+        <StatCard label="Removals done" value={c.revocations.fulfilled} />
+        <StatCard
+          label="Removals waiting"
+          value={c.revocations.awaiting_provisioning + c.revocations.policy_blocked}
+          tone={c.revocations.policy_blocked ? "attention" : undefined}
+        />
+      </section>
       {c.reviewers.length > 0 && (
         <Card title="Reviewer progress">
           <ul className="grid gap-2 text-sm md:grid-cols-2">
